@@ -190,16 +190,17 @@
         r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error);
       });
     },
-    async dejar(datos) {
+    // "para" = herramienta que lo recibe: 'historias' (Secuencia de historias) o 'guion' (Guiones para anuncios)
+    async dejar(datos, para = 'historias') {
       const db = await this._db();
-      await new Promise((ok, mal) => { const tx = db.transaction('traspaso', 'readwrite'); tx.objectStore('traspaso').put(datos, 'historias'); tx.oncomplete = ok; tx.onerror = () => mal(tx.error); });
+      await new Promise((ok, mal) => { const tx = db.transaction('traspaso', 'readwrite'); tx.objectStore('traspaso').put(datos, para); tx.oncomplete = ok; tx.onerror = () => mal(tx.error); });
       db.close();
     },
-    async tomar() {
+    async tomar(para = 'historias') {
       const db = await this._db();
       const datos = await new Promise((ok, mal) => {
-        const tx = db.transaction('traspaso', 'readwrite'), os = tx.objectStore('traspaso'), g = os.get('historias');
-        g.onsuccess = () => { os.delete('historias'); ok(g.result || null); }; g.onerror = () => mal(g.error);
+        const tx = db.transaction('traspaso', 'readwrite'), os = tx.objectStore('traspaso'), g = os.get(para);
+        g.onsuccess = () => { os.delete(para); ok(g.result || null); }; g.onerror = () => mal(g.error);
       });
       db.close(); return datos;
     }

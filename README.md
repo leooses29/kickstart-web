@@ -23,6 +23,8 @@ sus datos con el código nuevo y el anterior deja de funcionar.
   y la IA saca de ahí destino, qué incluye, fechas y precio para armar el guion (mismo crédito). Los campos pasan a ser
   opcionales y lo que se escriba a mano tiene prioridad sobre el archivo. El archivo no se guarda: en Netlify Blobs queda
   solo su tipo y tamaño. En "Otra versión" o "Ajustar" se vuelve a mandar el archivo si sigue cargado en la pantalla.
+- **Desde el Generador de flyers**: el botón "Crear guion para anuncios con este flyer" abre esta página con el flyer adjunto y
+  destino, paquete y precio completados (mismo traspaso que la Secuencia de historias: `Portal.traspaso.dejar(datos, 'guion')`).
 - Funciones de Netlify: `netlify/functions/ia.mjs` (`/api/ia`) y `netlify/functions/ia-admin.mjs` (`/api/ia-admin`).
   La lógica está en `netlify/lib/ia-core.mjs`; las instrucciones de la IA en `netlify/lib/instrucciones.mjs`
   (editá ese texto para ajustar la estrategia).
