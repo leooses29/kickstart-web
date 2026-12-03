@@ -1,226 +1,185 @@
-/* Plantilla de flyer de Aterrizar (sucursal Oliva), del PSD "Rio_Buzios_Aterrizar_Oliva_capas" (1254×1254).
-   Cuadrado 1080×1080 (réplica del PSD) e historia 1080×1920 (adaptación: arriba y abajo quedan igual, la foto se ve en el medio).
-   Se dibuja en las medidas del PSD (1254 de ancho) y se escala al tamaño de descarga.
-   Tipografía: Gilroy Heavy y Medium (la de la marca Aterrizar; el PSD traía una genérica).
-   Los íconos de los servicios se dibujan acá (el PSD traía símbolos de texto que no se ven bien en todos lados).
-   El logo "aterrizar · Sucursal Oliva" es la capa del PSD.
+/* Plantilla de flyer de Aterrizar (sucursal Oliva), del PSD "Flyer_2027" (historia 1080×1920, dic 2026).
+   Historia: réplica del PSD (posiciones y tamaños de sus capas). Cuadrado 1080×1080: adaptación (título arriba,
+   lista a la izquierda, precio abajo a la derecha y logo abajo al centro).
+   Estructura: frase manuscrita + destino arriba, fecha en una píldora verde agua, "Incluye:" con los servicios en
+   píldoras violetas pegadas al borde izquierdo, "Reservá Hoy!" manuscrito inclinado, caja verde agua con el precio
+   y el logo violeta "aterrizar · Sucursal Oliva".
+   Tipografías del PSD: Gilroy (Heavy y Medium) y Travellia. El PSD usa Gilroy Bold en la lista y la fecha: acá va en
+   Heavy hasta tener su .woff2 (subirlo y sumarlo a "fuentes" con weight 700, y cambiar BOLD abajo).
+   Logo y caja del precio son capas del PSD. logo.png (blanco) queda para la Secuencia de historias.
    Contrato con flyers.html: ver la plantilla de GF Travel. */
 window.PlantillaFlyer = {
   archivo: 'flyer',
   formatos: [
-    { id: 'cuadrado', nombre: 'Cuadrado', W: 1080, H: 1080 },
-    { id: 'historia', nombre: 'Historia', W: 1080, H: 1920 }
+    { id: 'historia', nombre: 'Historia', W: 1080, H: 1920 },
+    { id: 'cuadrado', nombre: 'Cuadrado', W: 1080, H: 1080 }
   ],
   fuentes: [
     { family: 'Gilroy AO', weight: 500, file: 'gilroy-medium.woff2' },
-    { family: 'Gilroy AO', weight: 900, file: 'gilroy-heavy.woff2' }
+    { family: 'Gilroy AO', weight: 900, file: 'gilroy-heavy.woff2' },
+    { family: 'Travellia AO', weight: 400, file: 'travellia.woff2' }
   ],
-  imagenes: { logo: 'logo.png' },
+  imagenes: { logo: 'logo-violeta.png', caja: 'precio-caja.png' },
   muestra: { file: 'foto-muestra.jpg', ox: 0, oy: 0 },
 
   secciones: [
     { titulo: 'Paquete', campos: [
-      { id: 'frase', label: 'Frase de arriba (opcional)', max: 26, hint: 'Va en mayúsculas, entre las dos rayitas amarillas. Dejala vacía para no mostrarla.', valor: 'Brasil te espera' },
+      { id: 'frase', label: 'Frase de arriba (opcional)', max: 24, hint: 'Va en letra manuscrita. Dejala vacía para no mostrarla.', valor: 'Viajemos juntos a:' },
       { id: 'destino', label: 'Destino', tipo: 'textarea', filas: 2, max: 24, lineas: 2, hint: 'Corto. Máximo 2 líneas (Enter = salto de línea).', valor: 'Maragogi' },
-      { id: 'destacado', label: 'Etiqueta amarilla (opcional)', max: 16, hint: 'Ej: 7 noches, Enero 2027. Si la dejás vacía, toma las noches de la lista de abajo.', valor: '' },
-      { id: 'incluye', label: 'Qué incluye', tipo: 'textarea', filas: 4, max: 110, lineas: 5, hint: 'Un ítem por línea, hasta 4 (más las noches). Para una segunda línea más chica usá "/": Aéreos / ida y vuelta', valor: 'Aéreos / ida y vuelta\n7 noches\nTraslados / in - out\nCon / desayuno' }
+      { id: 'fecha', label: 'Fecha / salida (opcional)', max: 22, hint: 'Va en la píldora verde, debajo del destino. Ej: Abril - Mayo.', valor: 'Abril - Mayo' },
+      { id: 'titulo', label: 'Título de la lista (opcional)', max: 14, hint: 'Va en letra manuscrita arriba de los servicios.', valor: 'Incluye:' },
+      { id: 'incluye', label: 'Qué incluye', tipo: 'textarea', filas: 4, max: 120, lineas: 5, hint: 'Un ítem por línea, hasta 5. Cada uno va en su píldora violeta.', valor: 'Aéreos incluidos\n7 Noches\nTraslados incluidos\nAll inclusive' },
+      { id: 'cta', label: 'Llamado a la acción (opcional)', max: 20, hint: 'Va en letra manuscrita violeta, inclinado. Dejalo vacío para no mostrarlo.', valor: 'Reservá Hoy!' }
     ]},
     { titulo: 'Precio', campos: [
       { id: 'desde', label: 'Texto superior', max: 10, valor: 'desde', medio: true },
       { id: 'moneda', label: 'Moneda', tipo: 'select', opciones: ['usd', 'ars', '$', 'eur'], valor: 'usd', medio: true },
-      { id: 'precio', label: 'Precio', max: 10, hint: 'Solo el número. Si hay varios, el más bajo. El punto de los miles se pone solo.', valor: '899' },
-      { id: 'base', label: 'Aclaración', max: 28, valor: 'por persona' }
+      { id: 'precio', label: 'Precio', max: 10, hint: 'Solo el número. Si hay varios, el más bajo.', valor: '899' },
+      { id: 'base', label: 'Aclaración', max: 28, valor: 'por persona - base doble' }
     ]}
   ],
   // Qué campo completa cada dato del ordenador de información (IA)
-  ia: { destino: 'destino', incluye: 'incluye', precio: 'precio', moneda: 'moneda', aclaracion: 'base' },
+  ia: { destino: 'destino', fecha: 'fecha', incluye: 'incluye', cta: 'cta', precio: 'precio', moneda: 'moneda', aclaracion: 'base' },
 
   ajustes: [
-    { id: 'tamDestino', label: 'Tamaño del destino', hint: 'agrandá los destinos cortos o achicá los largos', min: 0.7, max: 1.8, step: 0.01, valor: 1 },
-    { id: 'altura', label: 'Altura del bloque de arriba', hint: 'más a la derecha = más abajo', min: 0, max: 200, step: 1, valor: 0 },
-    { id: 'respaldo', label: 'Franja blanca detrás del precio', min: 0, max: 1.6, step: 0.01, valor: 1 }
+    { id: 'tamDestino', label: 'Tamaño del destino', hint: 'agrandá los destinos cortos o achicá los largos', min: 0.7, max: 1.6, step: 0.01, valor: 1 },
+    { id: 'altura', label: 'Altura del título', hint: 'más a la derecha = más abajo', min: -150, max: 150, step: 1, valor: 0 }
   ],
 
   dibujar(ctx, h) {
-    const C = { white: '#FFFFFF', yellow: '#FFCD00', violeta: '#390D64', zocalo: '#30055B' };
-    const FONT = "'Gilroy AO'";
+    const W = h.W, v = h.v;
+    const FONT = "'Gilroy AO'", SCRIPT = "'Travellia AO'", BOLD = 900;
+    const C = { white: '#F9F7F7', violeta: '#5E2D89', verde: 'rgba(97,172,170,.94)', trazo: '#61A5A8' };
     const font = (w, s) => `${w} ${s}px ${FONT}`;
-    const v = h.v;
-    const historia = h.formato === 'historia';
-    const k = h.W / 1254, VH = h.H / k;            // todo se dibuja en medidas del PSD
-    const T = (historia ? 250 : 0) + h.n('altura');   // bloque de arriba
-    const B = VH - 1254;                             // bloque de abajo (precio y zócalo) pegado al pie
-    const spacing = px => { if ('letterSpacing' in ctx) ctx.letterSpacing = px + 'px'; };
-    const encoger = (t, w, s, maxW) => { ctx.font = font(w, s); const m = ctx.measureText(t).width; if (m <= maxW) return s; return s * maxW / m; };
+    const script = s => `400 ${s}px ${SCRIPT}`;
+    const ancho = (t, f) => { ctx.font = f; return ctx.measureText(t).width; };
     const rrect = (x, y, w, hh, r) => {
+      r = Math.min(r, hh / 2);
       ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + hh, r); ctx.arcTo(x + w, y + hh, x, y + hh, r);
       ctx.arcTo(x, y + hh, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
     };
-
-    // 1. Foto de fondo
-    h.fondo();
-    ctx.save(); ctx.scale(k, k);
-    ctx.textBaseline = 'alphabetic';
-
-    // 2. Frase de arriba con las dos rayitas amarillas
-    const frase = v('frase').trim().toUpperCase();
-    if (frase) {
-      ctx.font = font(900, 29); spacing(8); ctx.textAlign = 'center'; ctx.fillStyle = C.white;
-      let fs = 29; const wf = () => ctx.measureText(frase).width;
-      if (wf() > 760) { fs = 29 * 760 / wf(); ctx.font = font(900, fs); }
-      ctx.fillText(frase, 627 + 4, T + 77);
-      const half = wf() / 2, gap = 40;
-      const largo = Math.max(30, Math.min(105, 627 - half - gap - 60));
-      ctx.fillStyle = C.yellow;
-      rrect(627 - half - gap - largo, T + 69, largo, 7, 3.5); ctx.fill();
-      rrect(627 + half + gap, T + 69, largo, 7, 3.5); ctx.fill();
-      spacing(0);
-    }
-
-    // 3. Destino (1 o 2 líneas) con la curva amarilla debajo
-    const lines = v('destino').split('\n').map(x => x.trim()).filter(Boolean);
-    const kd = h.n('tamDestino') || 1;   // tamaño del destino elegido por la agencia
-    const ts0 = lines.length > 1 ? 104 : 126;
-    let ts = ts0 * kd;
-    ctx.font = font(900, ts); ctx.textAlign = 'left'; ctx.fillStyle = C.white;
-    const maxT = Math.max(1, ...lines.map(l => ctx.measureText(l).width));
-    if (maxT > 1100) ts *= 1100 / maxT;
-    h.aviso('destino', ts < ts0 * kd - .1 ? 'El texto es largo: se achicó para que entre.' : '');
-    ctx.font = font(900, ts);
-    // Si el destino quedó más grande que el diseño, baja lo que crecen las mayúsculas (así no pisa la frase de arriba)
-    let crece = 0;
-    if (lines.length) { const a = ctx.measureText(lines[0]).actualBoundingBoxAscent; ctx.font = font(900, ts0); crece = Math.max(0, a - ctx.measureText(lines[0]).actualBoundingBoxAscent); ctx.font = font(900, ts); }
-    const lead = ts * .98, base0 = T + (lines.length > 1 ? 210 : 220) + crece;
-    let ultima = base0;
-    lines.forEach((l, i) => { ultima = base0 + lead * i; ctx.fillText(l, 78, ultima); });
-    if (lines.length) {
-      const wl = ctx.measureText(lines[lines.length - 1]).width;
-      const y = ultima + 28 * ts / 126;
-      ctx.beginPath(); ctx.moveTo(78 + wl * .05, y); ctx.quadraticCurveTo(78 + wl * .45, y - 63 * ts / 126, 78 + wl * .85, y);
-      ctx.strokeStyle = C.yellow; ctx.lineWidth = 13 * ts / 126; ctx.lineCap = 'round'; ctx.stroke();
-    }
-    const top = Math.max(T + 312, ultima + 92);   // donde arrancan los servicios y la etiqueta
-
-    // 4. Lista de servicios: "Título / detalle", un ítem por línea (también acepta "A - B - C" del ordenador con IA)
-    const crudo = v('incluye');
-    let items = crudo.split(crudo.includes('\n') ? '\n' : ' - ').map(x => x.trim()).filter(Boolean);
-    const esNoches = t => /^\s*\d+\s*noches?\b/i.test(t);
-    let destacado = v('destacado').trim();
-    if (!destacado) { const n = items.find(esNoches); if (n) destacado = n.split('/')[0].trim(); }
-    items = items.filter(t => !(esNoches(t) && t.split('/')[0].trim().toLowerCase() === destacado.toLowerCase())).slice(0, 4);
-
-    const icono = (t, cx, cy) => {
-      const s = t.toLowerCase();
-      ctx.save(); ctx.translate(cx, cy); ctx.fillStyle = C.white; ctx.strokeStyle = C.white; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-      if (/a[eé]reo|vuelo|avi[oó]n/.test(s)) {            // avión
-        ctx.beginPath();
-        ctx.moveTo(22, 0); ctx.lineTo(16, -3); ctx.lineTo(4, -3); ctx.lineTo(-8, -20); ctx.lineTo(-14, -20); ctx.lineTo(-7, -3);
-        ctx.lineTo(-16, -3); ctx.lineTo(-20, -9); ctx.lineTo(-24, -9); ctx.lineTo(-21, 0); ctx.lineTo(-24, 9); ctx.lineTo(-20, 9);
-        ctx.lineTo(-16, 3); ctx.lineTo(-7, 3); ctx.lineTo(-14, 20); ctx.lineTo(-8, 20); ctx.lineTo(4, 3); ctx.lineTo(16, 3); ctx.closePath(); ctx.fill();
-      } else if (/traslado|bus|transfer|auto/.test(s)) {    // combi
-        rrect(-20, -18, 40, 30, 6); ctx.stroke();
-        ctx.fillRect(-14, -12, 28, 10);
-        ctx.beginPath(); ctx.arc(-11, 16, 5, 0, Math.PI * 2); ctx.arc(11, 16, 5, 0, Math.PI * 2); ctx.fill();
-      } else if (/desayuno|pensi[oó]n|inclusive|comida|cena|almuerzo/.test(s)) {   // taza
-        rrect(-18, -6, 28, 24, 5); ctx.stroke();
-        ctx.beginPath(); ctx.arc(13, 6, 6, -Math.PI / 2, Math.PI / 2); ctx.stroke();
-        ctx.lineWidth = 3;
-        [-10, -1, 8].forEach(x => { ctx.beginPath(); ctx.moveTo(x - 4, -12); ctx.quadraticCurveTo(x + 2, -17, x - 2, -24); ctx.stroke(); });
-      } else if (/hotel|aloj|noche|resort|posada/.test(s)) { // cama
-        ctx.fillRect(-22, -14, 5, 32); ctx.fillRect(-22, 4, 44, 6); ctx.fillRect(17, 4, 5, 14);
-        rrect(-14, -6, 12, 9, 3); ctx.fill(); rrect(1, -8, 21, 11, 4); ctx.fill();
-      } else if (/asist|seguro/.test(s)) {                    // escudo
-        ctx.beginPath(); ctx.moveTo(0, -21); ctx.lineTo(17, -14); ctx.quadraticCurveTo(17, 10, 0, 21); ctx.quadraticCurveTo(-17, 10, -17, -14); ctx.closePath(); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(-1, 6); ctx.lineTo(8, -5); ctx.stroke();
-      } else if (/excursi|paseo|tour|city/.test(s)) {         // cámara
-        rrect(-21, -10, 42, 28, 6); ctx.stroke(); ctx.fillRect(-8, -16, 16, 6);
-        ctx.beginPath(); ctx.arc(0, 4, 8, 0, Math.PI * 2); ctx.stroke();
-      } else {                                                // tilde
-        ctx.beginPath(); ctx.arc(0, 0, 19, 0, Math.PI * 2); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(-2, 7); ctx.lineTo(9, -7); ctx.stroke();
-      }
-      ctx.restore();
+    const sinSombra = () => { ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; };
+    // Texto con contorno por fuera (los "Trazo exterior" del PSD): primero el contorno al doble de ancho, después el relleno
+    const conTrazo = (t, x, y, relleno, trazo, grosor) => {
+      ctx.lineJoin = 'round'; ctx.lineWidth = grosor * 2; ctx.strokeStyle = trazo; ctx.strokeText(t, x, y);
+      ctx.fillStyle = relleno; ctx.fillText(t, x, y);
+    };
+    const cuadrado = h.formato === 'cuadrado';
+    // Medidas de cada formato (historia = PSD). s = escala de cada bloque.
+    const L = cuadrado ? {
+      top: { s: .62, cx: 540, base: 245, minTop: 30 },
+      lista: { s: .78, tituloY: 400, y: 418, paso: 56.4 },
+      cta: { s: .78, x: 250, y: 860 },
+      precio: { s: .78, y: 745 },
+      logo: { s: .62, y: 962 }
+    } : {
+      top: { s: 1, cx: 552, base: 617.4, minTop: 110 },
+      lista: { s: 1, tituloY: 834, y: 848, paso: 72.3 },
+      cta: { s: 1, x: 295.2, y: 1365 },
+      precio: { s: 1, y: 1252 },
+      logo: { s: 1, y: 1528 }
     };
 
-    const paso = 95;
-    items.forEach((t, i) => {
-      const y = top + paso * i;
-      const [tit, ...resto] = t.split('/'); const sub = resto.join('/').trim();
-      const titulo = tit.trim().toUpperCase(), detalle = sub.toUpperCase();
-      icono(t, 125, y + 37);
-      ctx.fillStyle = C.yellow; rrect(174, y, 7, 70, 3); ctx.fill();
-      ctx.fillStyle = C.white; ctx.textAlign = 'left';
-      let w = 0;
-      if (detalle) {
-        ctx.font = font(900, encoger(titulo, 900, 30, 480)); ctx.fillText(titulo, 202, y + 28); w = ctx.measureText(titulo).width;
-        ctx.font = font(900, encoger(detalle, 900, 27, 480)); ctx.fillText(detalle, 202, y + 61); w = Math.max(w, ctx.measureText(detalle).width);
-      } else {
-        ctx.font = font(900, encoger(titulo, 900, 32, 480)); ctx.fillText(titulo, 202, y + 47); w = ctx.measureText(titulo).width;
-      }
-      if (i < items.length - 1) {
-        ctx.beginPath(); ctx.moveTo(202, y + 74); ctx.lineTo(202 + Math.max(258, w + 40), y + 74);
-        ctx.strokeStyle = C.white; ctx.lineWidth = 2; ctx.stroke();
-      }
-    });
+    h.fondo();
+    ctx.textBaseline = 'alphabetic';
 
-    // 5. Etiqueta amarilla (noches o lo que se cargue), alineada a la derecha
-    if (destacado) {
-      const t = destacado.toUpperCase();
-      const fs = encoger(t, 900, 42, 360);
-      ctx.font = font(900, fs); const tw = ctx.measureText(t).width;
-      const luna = /noche/i.test(t);
-      const pw = Math.max(300, tw + (luna ? 150 : 110)), px = 1110 - pw;
-      ctx.fillStyle = C.yellow; rrect(px, top, pw, 98, 48); ctx.fill();
-      let tx = px + pw / 2 - tw / 2;
-      if (luna) {
-        tx += 22;
-        const mx = tx - 36, my = top + 49;
-        ctx.beginPath(); ctx.arc(mx, my, 17, 0, Math.PI * 2); ctx.fillStyle = C.violeta; ctx.fill();          // luna:
-        ctx.beginPath(); ctx.arc(mx + 9, my - 8, 15, 0, Math.PI * 2); ctx.fillStyle = C.yellow; ctx.fill();   // círculo violeta tapado por uno amarillo
-      }
-      ctx.fillStyle = C.violeta; ctx.textAlign = 'left'; ctx.fillText(t, tx, top + 64);
+    // 1. Destino (1 o 2 líneas) con la frase manuscrita arriba. La última línea queda fija y el título crece hacia arriba.
+    const T = L.top, s = T.s, CX = T.cx;
+    const lines = v('destino').split('\n').map(x => x.trim()).filter(Boolean);
+    const kd = h.n('tamDestino') || 1;
+    let tSize = 185.3 * s * kd, lead = 160 * s * kd;
+    let maxW = Math.max(1, ...lines.map(l => ancho(l, font(900, tSize))));
+    const tope = cuadrado ? 940 : 980;
+    if (maxW > tope) { const f = tope / maxW; tSize *= f; lead *= f; maxW = tope; }
+    h.aviso('destino', tSize < 185.2 * s * kd ? 'El texto es largo: se achicó para que entre.' : '');
+    ctx.font = font(900, tSize);
+    const asc = lines.length ? ctx.measureText(lines[0]).actualBoundingBoxAscent : 0;
+    const frase = v('frase').trim();
+    const sobreFrase = 129.2 * s + Math.max(0, asc - 134 * s);   // de la base del destino a la base de la frase (PSD)
+    let lastBase = T.base + h.n('altura') * (cuadrado ? .6 : 1), firstBase = lastBase - lead * (lines.length - 1);
+    const techo = firstBase - (frase ? sobreFrase + 70 * s : asc);
+    if (techo < T.minTop) { lastBase += T.minTop - techo; firstBase += T.minTop - techo; }
+    if (frase) {
+      let fz = 102.3 * s; const fw = ancho(frase, script(fz)); if (fw > 900 * s) fz *= 900 * s / fw;
+      ctx.font = script(fz); ctx.textAlign = 'center'; ctx.fillStyle = C.white;
+      ctx.fillText(frase, CX + 49 * s, firstBase - sobreFrase);
+    }
+    ctx.font = font(900, tSize); ctx.fillStyle = C.white; ctx.textAlign = 'center';
+    ctx.shadowColor = 'rgba(11,11,13,.4)'; ctx.shadowBlur = 9 * s; ctx.shadowOffsetX = -2.6 * s; ctx.shadowOffsetY = 1.5 * s;
+    lines.forEach((l, i) => ctx.fillText(l, CX, firstBase + lead * i));
+    sinSombra();
+
+    // 2. Fecha en la píldora verde, debajo del destino y alineada a su borde derecho
+    const fecha = v('fecha').trim();
+    if (fecha) {
+      let fz = 37.5 * s, w = ancho(fecha, font(BOLD, fz));
+      if (w > 600 * s) { fz *= 600 * s / w; w = 600 * s; }
+      const pw = w + 45 * s, ph = 41 * s, right = Math.min(W - 20, CX + maxW / 2 + 28 * s), px = Math.max(20, right - pw), py = lastBase + 52.6 * s;
+      rrect(px, py, pw, ph, 19.5 * s); ctx.fillStyle = C.verde; ctx.fill();
+      ctx.font = font(BOLD, fz); ctx.fillStyle = C.white; ctx.textAlign = 'left';
+      ctx.fillText(fecha, px + 25 * s, py + ph / 2 + fz * .36);
     }
 
-    // 6. Franja blanca suave detrás del precio (capa "Respaldo del precio")
-    const r = h.n('respaldo');
-    if (r > 0) {
-      const y0 = B + 931, y1 = B + 1185, g = ctx.createLinearGradient(0, y0, 0, y1);
-      const a = Math.min(1, .51 * r);
-      g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.31, `rgba(255,255,255,${a})`);
-      g.addColorStop(.71, `rgba(255,255,255,${a})`); g.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = g; ctx.fillRect(0, y0, 1254, y1 - y0);
+    // 3. "Incluye:" y los servicios en píldoras violetas que salen del borde izquierdo (todas del mismo ancho)
+    const S = L.lista, ls = S.s;
+    const items = v('incluye').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 5);
+    const titulo = v('titulo').trim();
+    if (items.length && titulo) {
+      ctx.font = script(65.2 * ls); ctx.textAlign = 'left';
+      conTrazo(titulo, 98.8 * ls, S.tituloY, C.white, C.trazo, 6 * ls);
+    }
+    if (items.length) {
+      const iz = 37.5 * ls, tx = 40 * ls, ph = 61.5 * ls, maxTexto = (cuadrado ? 520 : 560);
+      const anchos = items.map(t => ancho(t, font(BOLD, iz)));
+      const pillR = Math.max(378 * ls, Math.min(Math.max(...anchos), maxTexto) + tx + 25 * ls);
+      items.forEach((t, i) => {
+        const y = S.y + i * S.paso;
+        rrect(-43, y, pillR + 43, ph, 26 * ls); ctx.fillStyle = C.violeta; ctx.fill();
+        let z = iz; if (anchos[i] > maxTexto) z *= maxTexto / anchos[i];
+        ctx.font = font(BOLD, z); ctx.fillStyle = C.white; ctx.textAlign = 'left';
+        ctx.fillText(t, tx, y + ph / 2 + z * .36);
+      });
     }
 
-    // 7. Precio: DESDE / moneda / número / aclaración
-    let p = v('precio').trim();
-    if (/^\d{4,}$/.test(p)) p = p.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    // 4. "Reservá Hoy!" manuscrito violeta con contorno blanco, inclinado como en el PSD
+    const cta = v('cta').trim();
+    if (cta) {
+      const R = L.cta;
+      let fz = 87.5 * R.s; const cw = ancho(cta, script(fz)); if (cw > 520 * R.s) fz *= 520 * R.s / cw;
+      ctx.save(); ctx.translate(R.x, R.y); ctx.rotate(-6 * Math.PI / 180);
+      ctx.font = script(fz); ctx.textAlign = 'center';
+      conTrazo(cta, 0, 0, C.violeta, '#F0F2F4', 6 * R.s);
+      ctx.restore();
+    }
+
+    // 5. Caja verde con el precio (sale del borde derecho; si el número es largo, la caja se estira hacia la izquierda)
+    const p = v('precio').trim();
     if (p) {
-      const mon = (v('moneda') || '').toUpperCase();
-      let ns = 150, ms = 75;
-      ctx.font = font(900, ns); let wn = ctx.measureText(p).width;
-      ctx.font = font(900, ms); let wm = mon ? ctx.measureText(mon).width + 15 : 0;
-      const kk = Math.min(1, 760 / (wn + wm)); ns *= kk; ms *= kk; wn *= kk; wm *= kk;
-      const x0 = 515 - (wn + wm) / 2, xn = x0 + wm, Y = B + 1015;
-      ctx.fillStyle = C.violeta; ctx.textAlign = 'left';
-      if (mon) { ctx.font = font(900, ms); ctx.fillText(mon, x0, Y - 35 * kk); }
-      ctx.font = font(900, ns); ctx.fillText(p, xn, Y);
-      const desde = v('desde').trim().toUpperCase();
-      if (desde) { ctx.font = font(900, 43); ctx.fillText(desde, x0 - 10, Y - 122 * kk); }
-      const base = v('base').trim().toUpperCase();
+      const P = L.precio, ps = P.s, mon = v('moneda');
+      let nz = 107.6 * ps, mz = 78.2 * ps;
+      let wn = ancho(p + ' ', font(900, nz)), wm = ancho(mon, font(900, mz));
+      const maxP = 470 * ps;
+      if (wn + wm > maxP) { const k = maxP / (wn + wm); nz *= k; mz *= k; wn *= k; wm *= k; }
+      const wLinea = wn + wm;
+      const cx = W - (1080 - 818.8) * ps, izqTexto = cx - wLinea / 2;
+      const cajaX = Math.min(W - 455 * ps, izqTexto - 28 * ps);
+      ctx.drawImage(h.img.caja, cajaX, P.y, W - cajaX + 124 * ps, 199 * ps);
+      ctx.fillStyle = C.white;
+      ctx.font = font(500, 41.4 * ps); ctx.textAlign = 'left';
+      ctx.fillText(v('desde'), izqTexto, P.y + 49.5 * ps);
+      ctx.font = font(900, nz); ctx.fillText(p + ' ', izqTexto, P.y + 136.5 * ps);
+      ctx.font = font(900, mz); ctx.fillText(mon, izqTexto + wn, P.y + 136.5 * ps);
+      const base = v('base').trim();
       if (base) {
-        ctx.textAlign = 'center'; spacing(11);
-        const bs = encoger(base, 900, 31, 640); ctx.font = font(900, bs);
-        ctx.fillText(base, Math.min(xn + wn / 2, 627) + 5, Y + 50); spacing(0);
+        let bz = 28.1 * ps; const bw = ancho(base, font(500, bz)); const lim = Math.max(wLinea, 330 * ps) + 20 * ps; if (bw > lim) bz *= lim / bw;
+        ctx.font = font(500, bz); ctx.textAlign = 'center'; ctx.fillText(base, cx + 1.3 * ps, P.y + 168.5 * ps);
       }
     }
 
-    // 8. Zócalo violeta con la línea amarilla y el logo de la sucursal
-    ctx.beginPath(); ctx.moveTo(0, B + 1160); ctx.quadraticCurveTo(310, B + 1080, 627, B + 1118); ctx.quadraticCurveTo(940, B + 1155, 1254, B + 1198);
-    ctx.lineTo(1254, VH); ctx.lineTo(0, VH); ctx.closePath(); ctx.fillStyle = C.zocalo; ctx.fill();
-    ctx.beginPath(); ctx.moveTo(0, B + 1160); ctx.quadraticCurveTo(310, B + 1080, 627, B + 1118); ctx.quadraticCurveTo(940, B + 1155, 1254, B + 1198);
-    ctx.strokeStyle = C.yellow; ctx.lineWidth = 12; ctx.lineCap = 'butt'; ctx.stroke();
-    const lg = h.img.logo;
-    ctx.drawImage(lg, 627 - 380 / 2, B + 1138, 380, 380 * lg.height / lg.width);
-    ctx.restore();
+    // 6. Logo violeta con su resplandor claro
+    const G = L.logo, lw = 582 * G.s, lh = 153 * G.s;
+    ctx.shadowColor = 'rgba(230,230,232,.48)'; ctx.shadowBlur = 9 * G.s; ctx.shadowOffsetX = -8.7 * G.s; ctx.shadowOffsetY = 5 * G.s;
+    ctx.drawImage(h.img.logo, cuadrado ? (W - lw) / 2 : 251, G.y, lw, lh);
+    sinSombra();
   }
 };
