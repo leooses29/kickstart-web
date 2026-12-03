@@ -26,7 +26,7 @@ window.PlantillaFlyer = {
       { id: 'destino', label: 'Destino', tipo: 'textarea', filas: 2, max: 24, lineas: 2, hint: 'Corto. Máximo 2 líneas (Enter = salto de línea).', valor: 'Maragogi' },
       { id: 'fecha', label: 'Fecha / salida (opcional)', max: 20, hint: 'Si la cargás, va primera en la píldora violeta, en negrita.', valor: '' },
       { id: 'incluye', label: 'Qué incluye', tipo: 'textarea', filas: 4, max: 80, lineas: 5, hint: 'Un ítem por línea, hasta 5. Van todos en la píldora violeta separados por guiones. Ej: Aéreos / 7 Noches / Traslados / Desayuno', valor: 'Aéreos\n7 Noches\nTraslados\nDesayuno' },
-      { id: 'cta', label: 'Llamado a la acción (opcional)', max: 20, hint: 'Va en la píldora blanca. Dejalo vacío para no mostrarla.', valor: 'Reservá Hoy!' }
+      { id: 'cta', label: 'Texto de la píldora blanca (opcional)', max: 32, hint: 'Texto libre: un llamado a la acción (Reservá Hoy!) u otra info (Cupos limitados, Salida grupal, Financiá en cuotas). Dejalo vacío para no mostrarla.', valor: 'Reservá Hoy!' }
     ]},
     { titulo: 'Precio', campos: [
       { id: 'desde', label: 'Texto superior', max: 10, valor: 'desde', medio: true },
@@ -133,7 +133,8 @@ window.PlantillaFlyer = {
       const linea = 44 * s, alto = pill + linea * (filas.length - 1), ancho = wMax + 2 * pad;
       rrect(CX - ancho / 2, y, ancho, alto, rad); ctx.fillStyle = C.violeta; ctx.fill();
       ctx.fillStyle = C.white;
-      filas.forEach((f, i) => escribir(f, sz, CX - anchos[i] / 2, y + 42 * s + linea * i));
+      ctx.font = font(500, sz); const capV = ctx.measureText('H').actualBoundingBoxAscent;
+      filas.forEach((f, i) => escribir(f, sz, CX - anchos[i] / 2, y + (pill + capV) / 2 + linea * i));
       y += alto + 10 * s;
     }
 
@@ -144,7 +145,9 @@ window.PlantillaFlyer = {
       const ancho = Math.max(568 * s, f.w + 80 * s);
       rrect(CX - ancho / 2, y, ancho, pill, rad); ctx.fillStyle = C.white; ctx.fill();
       ctx.font = font(900, f.size); ctx.fillStyle = C.violeta; ctx.textAlign = 'center';
-      ctx.fillText(cta, CX, y + pill / 2 + f.size * .35);
+      // Centrado según la altura real de las mayúsculas (sin contar tildes ni la cola de la "y")
+      const cap = ctx.measureText('H').actualBoundingBoxAscent;
+      ctx.fillText(cta, CX, y + (pill + cap) / 2);
     }
 
     // 5. Ola, logo y precio
