@@ -1,9 +1,8 @@
 /* Plantilla de flyer de Babel Viajes (sucursal Villa Mercedes), del PSD "edit_flyer_2027" (historia 1080×1920).
    Historia: réplica del PSD (posiciones y tamaños de sus capas). Cuadrado 1080×1080: adaptación (bloque de arriba más
    chico, columna de servicios a la derecha, precio abajo a la derecha y logo abajo a la izquierda).
-   Tipografías: LEMON MILK (las del PSD: Bold, Regular, Regular Italic y Medium Italic, pasadas a .woff2). Las frases
-   manuscritas van en Kaushan Script mientras no esté Billion Dreams (la del PSD): para cambiarla, subir su .woff2 a esta
-   carpeta y cambiar "Babel Script" en "fuentes".
+   Tipografías del PSD: LEMON MILK (Bold, Regular, Regular Italic y Medium Italic) y Billion Dreams (las frases
+   manuscritas), pasadas a .woff2.
    Logo e íconos de los servicios (avión, luna, micro, hotel) son capas del PSD; el ícono de cada servicio se elige solo
    según el texto, y si no coincide con ninguno va un tilde dibujado acá con el mismo estilo.
    Contrato con flyers.html: ver la plantilla de GF Travel. */
@@ -18,7 +17,7 @@ window.PlantillaFlyer = {
     { family: 'Babel Sans', weight: 400, style: 'italic', file: 'lemonmilk-regular-italic.woff2' },
     { family: 'Babel Sans', weight: 500, style: 'italic', file: 'lemonmilk-medium-italic.woff2' },
     { family: 'Babel Sans', weight: 700, file: 'lemonmilk-bold.woff2' },
-    { family: 'Babel Script', weight: 400, file: 'kaushan-script.woff2' }
+    { family: 'Babel Script', weight: 400, file: 'billion-dreams.woff2' }
   ],
   imagenes: { logo: 'logo.png', avion: 'icono-avion.png', luna: 'icono-luna.png', bus: 'icono-bus.png', hotel: 'icono-hotel.png' },
   muestra: { file: 'foto-muestra.jpg', ox: 0, oy: 0 },
@@ -123,7 +122,7 @@ window.PlantillaFlyer = {
     // 3. Frase manuscrita debajo del destino, alineada a su borde derecho (contorno azul y sombra)
     const frase = v('frase').trim();
     if (frase) {
-      let fz = 70 * s, w = ancho(frase, script(fz));
+      let fz = 77.8 * s, w = ancho(frase, script(fz));
       if (w > 520 * s) { fz *= 520 * s / w; w = 520 * s; }
       const right = Math.min(W - 30, 540 + maxW / 2 + 14 * s), x = Math.max(w + 30, right), y = lastBase + 54.6 * s;
       ctx.font = script(fz); ctx.textAlign = 'right'; ctx.lineJoin = 'round';

@@ -93,8 +93,8 @@ Variables de entorno en Netlify (Site configuration → Environment variables):
   La de Netanya Viajes (`b03441d78ee8cf115e38f15015eaa4d5`, solo anuncios) replica el PSD "flyer_estetica_2"; usa Kanit
   en lugar de Kiro (la del PSD, paga): para pasar a Kiro, subir sus .woff2 y cambiar `fuentes` y `FONT` en su plantilla.js.
   La de Babel Viajes V. Mercedes (`9ea9149520c2a3cfcaf7bf2a1f3708d6`) replica el PSD "edit_flyer_2027": servicios en barras
-  azules con ícono elegido según el texto (avión, luna, micro, hotel; si no coincide, un tilde). Usa LEMON MILK (la del
-  PSD); las frases manuscritas van en Kaushan Script en lugar de Billion Dreams hasta tener su archivo. Sin Secuencia de historias todavía.
+  azules con ícono elegido según el texto (avión, luna, micro, hotel; si no coincide, un tilde). Usa las tipografías
+  del PSD: LEMON MILK y Billion Dreams. Sin Secuencia de historias todavía.
   Las fuentes aceptan `style: 'italic'` en `fuentes`.
 
 ## Portal de agencias — Cotizador
