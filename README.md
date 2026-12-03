@@ -88,10 +88,13 @@ Variables de entorno en Netlify (Site configuration → Environment variables):
   de `/api/ia`, no usa créditos; tope de 400 por agencia por mes) y el generador elige para cada formato el zoom y la
   posición en que el texto de la plantilla no tape caras ni cuerpos. Las zonas de texto se miden solas a partir de lo que
   dibuja cada plantilla, así que sirve para cualquier plantilla nueva sin configurar nada.
-- Plantillas cargadas: GF Travel, Aterrizar Villa María (PSD "flyer_2026_edith", versión dic 2026: lo que incluye va en una píldora violeta y el llamado a la acción en una blanca), Aterrizar Oliva (PSD "Flyer_2027", dic 2026: servicios en píldoras violetas y precio en caja verde agua) y Netanya (todas con historia 1080×1920 y cuadrado 1080×1080).
+- Plantillas cargadas: GF Travel, Aterrizar Villa María (PSD "flyer_2026_edith", versión dic 2026: lo que incluye va en una píldora violeta y el llamado a la acción en una blanca), Aterrizar Oliva (PSD "Flyer_2027", dic 2026: servicios en píldoras violetas y precio en caja verde agua), Netanya y Babel Viajes V. Mercedes (todas con historia 1080×1920 y cuadrado 1080×1080).
   La de Aterrizar usa las tipografías originales del PSD (Gilroy y Travellia), cargadas como .woff2 en su carpeta.
   La de Netanya Viajes (`b03441d78ee8cf115e38f15015eaa4d5`, solo anuncios) replica el PSD "flyer_estetica_2"; usa Kanit
   en lugar de Kiro (la del PSD, paga): para pasar a Kiro, subir sus .woff2 y cambiar `fuentes` y `FONT` en su plantilla.js.
+  La de Babel Viajes V. Mercedes (`9ea9149520c2a3cfcaf7bf2a1f3708d6`) replica el PSD "edit_flyer_2027": servicios en barras
+  azules con ícono elegido según el texto (avión, luna, micro, hotel; si no coincide, un tilde). Usa las tipografías
+  del PSD: LEMON MILK y Billion Dreams. Sin Secuencia de historias todavía.
   Las fuentes aceptan `style: 'italic'` en `fuentes`.
 
 ## Portal de agencias — Cotizador

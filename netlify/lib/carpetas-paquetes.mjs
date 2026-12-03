@@ -11,6 +11,8 @@ export const CARPETAS_PAQUETES = {
   '2f108da6f1888acd08b3528dd7046a5b': '1S3pmHB6kTOoR7ElhV_MpIAsJPlskvoXN',
   // Netanya Viajes → Netanya viajes / Paquetes Vigentes
   b03441d78ee8cf115e38f15015eaa4d5: '1t-6Q6qmoPBXji_l5sXxbVBBIclogu5uh',
+  // Babel Viajes V. Mercedes → Babel Viajes / Babel Villa Mercedes / 03. Paquetes Vigentes
+  '9ea9149520c2a3cfcaf7bf2a1f3708d6': '1Onw3IgLDhtyzBIWEU7_1jAfJN19oXOEq',
 };
 
 // Banco de fondos de Kickstart (Drive → "Banco de fondos Kickstart"): una subcarpeta por destino y una "General".
