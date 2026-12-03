@@ -1,9 +1,9 @@
 /* Plantilla de flyer de Babel Viajes (sucursal Villa Mercedes), del PSD "edit_flyer_2027" (historia 1080×1920).
    Historia: réplica del PSD (posiciones y tamaños de sus capas). Cuadrado 1080×1080: adaptación (bloque de arriba más
    chico, columna de servicios a la derecha, precio abajo a la derecha y logo abajo a la izquierda).
-   Tipografías: el PSD usa LEMON MILK (títulos, servicios y precio) y Billion Dreams (las frases manuscritas), que no
-   vienen en el archivo. Mientras tanto van Montserrat y Kaushan Script (Google Fonts). Para usar las originales: subir
-   sus .woff2 a esta carpeta y cambiar "fuentes" y las constantes SANS y SCRIPT de dibujar().
+   Tipografías: LEMON MILK (las del PSD: Bold, Regular, Regular Italic y Medium Italic, pasadas a .woff2). Las frases
+   manuscritas van en Kaushan Script mientras no esté Billion Dreams (la del PSD): para cambiarla, subir su .woff2 a esta
+   carpeta y cambiar "Babel Script" en "fuentes".
    Logo e íconos de los servicios (avión, luna, micro, hotel) son capas del PSD; el ícono de cada servicio se elige solo
    según el texto, y si no coincide con ninguno va un tilde dibujado acá con el mismo estilo.
    Contrato con flyers.html: ver la plantilla de GF Travel. */
@@ -14,10 +14,10 @@ window.PlantillaFlyer = {
     { id: 'cuadrado', nombre: 'Cuadrado', W: 1080, H: 1080 }
   ],
   fuentes: [
-    { family: 'Babel Sans', weight: 500, file: 'montserrat-500.woff2' },
-    { family: 'Babel Sans', weight: 500, style: 'italic', file: 'montserrat-500-italic.woff2' },
-    { family: 'Babel Sans', weight: 600, style: 'italic', file: 'montserrat-600-italic.woff2' },
-    { family: 'Babel Sans', weight: 800, file: 'montserrat-800.woff2' },
+    { family: 'Babel Sans', weight: 400, file: 'lemonmilk-regular.woff2' },
+    { family: 'Babel Sans', weight: 400, style: 'italic', file: 'lemonmilk-regular-italic.woff2' },
+    { family: 'Babel Sans', weight: 500, style: 'italic', file: 'lemonmilk-medium-italic.woff2' },
+    { family: 'Babel Sans', weight: 700, file: 'lemonmilk-bold.woff2' },
     { family: 'Babel Script', weight: 400, file: 'kaushan-script.woff2' }
   ],
   imagenes: { logo: 'logo.png', avion: 'icono-avion.png', luna: 'icono-luna.png', bus: 'icono-bus.png', hotel: 'icono-hotel.png' },
@@ -96,11 +96,11 @@ window.PlantillaFlyer = {
     const lines = v('destino').split('\n').map(x => up(x.trim())).filter(Boolean);
     const kd = h.n('tamDestino') || 1;
     let tSize = 223.2 * s * kd;
-    let maxW = Math.max(1, ...lines.map(l => ancho(l, sans(800, tSize))));
+    let maxW = Math.max(1, ...lines.map(l => ancho(l, sans(700, tSize))));
     const tope = cuadrado ? 900 : 1000;
     if (maxW > tope) { tSize *= tope / maxW; maxW = tope; }
     h.aviso('destino', tSize < 223.1 * s * kd ? 'El texto es largo: se achicó para que entre.' : '');
-    ctx.font = sans(800, tSize);
+    ctx.font = sans(700, tSize);
     const asc = lines.length ? ctx.measureText('M').actualBoundingBoxAscent : 0, lead = tSize * .9;
     let lastBase = T.base + h.n('altura') * (cuadrado ? .6 : 1), firstBase = lastBase - lead * (lines.length - 1);
     // Píldora de la salida: su borde de abajo queda 56 px arriba de las mayúsculas (como en el PSD)
@@ -109,21 +109,21 @@ window.PlantillaFlyer = {
     const techo = firstBase - asc - (fecha ? pillGap + pillH : 0);
     if (techo < T.minTop) { lastBase += T.minTop - techo; firstBase += T.minTop - techo; }
     if (fecha) {
-      const fz = 31.3 * s, f = sans(600, fz, true);
+      const fz = 31.3 * s, f = sans(500, fz, true);
       let w = ancho(fecha, f), fz2 = fz;
       if (w > 700 * s) { fz2 = fz * 700 * s / w; w = 700 * s; }
       const pw = Math.max(347 * s, w + 50 * s), py = firstBase - asc - pillGap - pillH;
       rrect(540 + 25 * s - pw / 2, py, pw, pillH, 15 * s); ctx.fillStyle = C.pill; ctx.fill();
-      ctx.font = sans(600, fz2, true); ctx.fillStyle = C.white; ctx.textAlign = 'center';
+      ctx.font = sans(500, fz2, true); ctx.fillStyle = C.white; ctx.textAlign = 'center';
       sombra(.9, 6, 0, s); ctx.fillText(fecha, 540 + 25 * s, py + pillH / 2 + fz2 * .36); sinSombra();
     }
-    ctx.font = sans(800, tSize); ctx.fillStyle = C.white; ctx.textAlign = 'center';
+    ctx.font = sans(700, tSize); ctx.fillStyle = C.white; ctx.textAlign = 'center';
     sombra(.35, 18, 1, s); lines.forEach((l, i) => ctx.fillText(l, 540, firstBase + lead * i)); sinSombra();
 
     // 3. Frase manuscrita debajo del destino, alineada a su borde derecho (contorno azul y sombra)
     const frase = v('frase').trim();
     if (frase) {
-      let fz = 77.8 * s, w = ancho(frase, script(fz));
+      let fz = 70 * s, w = ancho(frase, script(fz));
       if (w > 520 * s) { fz *= 520 * s / w; w = 520 * s; }
       const right = Math.min(W - 30, 540 + maxW / 2 + 14 * s), x = Math.max(w + 30, right), y = lastBase + 54.6 * s;
       ctx.font = script(fz); ctx.textAlign = 'right'; ctx.lineJoin = 'round';
@@ -157,18 +157,18 @@ window.PlantillaFlyer = {
       // Texto: "principal / secundario" (la segunda línea va más chica y en itálica). Si no entra, pasa a 2 líneas.
       const [a, b] = it.split(/\s+\/\s+|\s*\/\s*/).map(x => up(x.trim()));
       let filas;
-      const fA = 29.5 * cs, fB = 24 * cs;
-      if (b) filas = [{ t: a, w: 800, it: false, z: fA }, { t: b, w: 500, it: true, z: fB }];
+      const fA = 30.9 * cs, fB = 24 * cs;
+      if (b) filas = [{ t: a, w: 700, it: false, z: fA }, { t: b, w: 400, it: true, z: fB }];
       else {
-        filas = [{ t: a, w: 800, it: false, z: fA }];
-        if (ancho(a, sans(800, fA)) > tMax) {
+        filas = [{ t: a, w: 700, it: false, z: fA }];
+        if (ancho(a, sans(700, fA)) > tMax) {
           const pal = a.split(' '); let mejor = null;
           for (let c = 1; c < pal.length; c++) {
             const l1 = pal.slice(0, c).join(' '), l2 = pal.slice(c).join(' ');
-            const m = Math.max(ancho(l1, sans(800, fA)), ancho(l2, sans(800, fA)));
+            const m = Math.max(ancho(l1, sans(700, fA)), ancho(l2, sans(700, fA)));
             if (!mejor || m < mejor.m) mejor = { m, l1, l2 };
           }
-          if (mejor) filas = [{ t: mejor.l1, w: 800, it: false, z: fA }, { t: mejor.l2, w: 800, it: false, z: fA }];
+          if (mejor) filas = [{ t: mejor.l1, w: 700, it: false, z: fA }, { t: mejor.l2, w: 700, it: false, z: fA }];
         }
       }
       filas.forEach(f => { const w = ancho(f.t, sans(f.w, f.z, f.it)); if (w > tMax) f.z *= tMax / w; });
@@ -183,13 +183,13 @@ window.PlantillaFlyer = {
     // 5. Etiqueta roja debajo de la última barra
     const et = up(v('etiqueta').trim());
     if (et) {
-      let fz = 22.5 * cs, w = ancho(et, sans(500, fz));
+      let fz = 22.5 * cs, w = ancho(et, sans(400, fz));
       if (w > 330 * cs) { fz *= 330 * cs / w; w = 330 * cs; }
       const ew = Math.max(216 * cs, w + 34 * cs), eh = 49 * cs;
       const ey = items.length ? K.bottom - 9 * cs : K.bottom - 40 * cs;   // pisa el borde de abajo de la última barra
       const cx = Math.min(W - 10 - ew / 2, K.x + 182 * cs);
       ctx.fillStyle = C.rojo; ctx.fillRect(cx - ew / 2, ey, ew, eh);
-      ctx.font = sans(500, fz); ctx.fillStyle = C.white; ctx.textAlign = 'center';
+      ctx.font = sans(400, fz); ctx.fillStyle = C.white; ctx.textAlign = 'center';
       ctx.fillText(et, cx, ey + eh / 2 + fz * .36);
     }
 
@@ -216,18 +216,18 @@ window.PlantillaFlyer = {
       const P = L.precio, ps = P.s, mon = up(v('moneda'));
       let nz = 80.8 * ps;
       const linea = mon ? `${mon}   ${p}` : p;
-      let w = ancho(linea, sans(800, nz));
+      let w = ancho(linea, sans(700, nz));
       if (w > 470 * ps) { nz *= 470 * ps / w; w = 470 * ps; }
       const izq = Math.max(30, Math.min(W - 30 - w, P.cx - w / 2)), cx = izq + w / 2;
       sombra(.55, 16, 2, ps);
       ctx.fillStyle = C.white;
-      ctx.font = sans(800, nz); ctx.textAlign = 'left'; ctx.fillText(linea, izq, P.y);
+      ctx.font = sans(700, nz); ctx.textAlign = 'left'; ctx.fillText(linea, izq, P.y);
       const desde = up(v('desde').trim());
-      if (desde) { ctx.font = sans(500, 20.6 * ps); ctx.fillText(desde, izq + 2 * ps, P.y - 75 * ps); }
+      if (desde) { ctx.font = sans(400, 20.6 * ps); ctx.fillText(desde, izq + 2 * ps, P.y - 75 * ps); }
       const base = up(v('base').trim());
       if (base) {
-        let bz = 20.6 * ps; const bw = ancho(base, sans(500, bz)); if (bw > w + 60 * ps) bz *= (w + 60 * ps) / bw;
-        ctx.font = sans(500, bz); ctx.textAlign = 'center'; ctx.fillText(base, cx + 2 * ps, P.y + 29 * ps);
+        let bz = 20.6 * ps; const bw = ancho(base, sans(400, bz)); if (bw > w + 60 * ps) bz *= (w + 60 * ps) / bw;
+        ctx.font = sans(400, bz); ctx.textAlign = 'center'; ctx.fillText(base, cx + 2 * ps, P.y + 29 * ps);
       }
       sinSombra();
     }
@@ -235,7 +235,7 @@ window.PlantillaFlyer = {
     // 8. Logo de Babel y sucursal
     const G = L.logo;
     sombra(.36, 9, 10, G.s); ctx.drawImage(h.img.logo, G.x, G.y, 490 * G.s, 114 * G.s); sinSombra();
-    ctx.font = sans(800, 47.7 * L.suc.s); ctx.fillStyle = C.white; ctx.textAlign = 'center';
+    ctx.font = sans(700, 47.7 * L.suc.s); ctx.fillStyle = C.white; ctx.textAlign = 'center';
     ctx.fillText('V.MERCEDES', L.suc.cx, L.suc.y);
   }
 };
