@@ -360,6 +360,20 @@ export async function manejar(body, deps) {
     return [200, { personas }];
   }
 
+  // Guiones que Kickstart mandó al planificador de esta agencia (los manda el panel interno, ver manejarAdmin)
+  if (accion === 'planificador') {
+    return [200, { guiones: await guionesPlanificador(store, slug) }];
+  }
+  if (accion === 'grabado') {
+    const key = `planificador/${slug}/${String(body.id || '').replace(/[^a-z0-9-]/gi, '')}`;
+    const g = await store.get(key, { type: 'json' });
+    if (!g || g.slug !== slug) return [404, { error: 'no_encontrado' }];
+    g.estado = body.grabado ? 'grabado' : 'para_grabar';
+    g.grabado = body.grabado ? ahora.toISOString() : '';
+    await store.setJSON(key, g);
+    return [200, { ok: true, guion: g }];
+  }
+
   if (accion === 'voto') {
     const id = String(body.id || '').replace(/[^a-z0-9-]/gi, '');
     const key = `registros/${mes}/${id}`;
@@ -383,10 +397,54 @@ export async function idUsuario(usuario) {
   return Array.from(new Uint8Array(h)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
 }
 
+// --- Guiones en el planificador de la agencia ---
+// planificador/<slug>/<id del guion>: copia del guion (para que no dependa del mes en que se generó), el mes del
+// planificador donde va, y el estado (para_grabar / grabado) que marca la agencia.
+export async function guionesPlanificador(store, slug) {
+  const prefijo = slug ? `planificador/${slug}/` : 'planificador/';
+  const lista = await store.list({ prefix: prefijo });
+  const out = [];
+  for (const b of lista.blobs || []) { const g = await store.get(b.key, { type: 'json' }); if (g) out.push(g); }
+  out.sort((a, b) => (b.mes || '').localeCompare(a.mes || '') || (b.enviado || '').localeCompare(a.enviado || ''));
+  return out;
+}
+const mesValido = m => /^\d{4}-(0[1-9]|1[0-2])$/.test(m || '');
+
 // --- Panel de Kickstart (protegido con ADMIN_KEY) ---
 export async function manejarAdmin(body, deps) {
   const { store, ahora = new Date() } = deps;
   const mes = /^\d{4}-\d{2}$/.test(body.mes || '') ? body.mes : mesActual(ahora);
+  // Mandar un guion generado al planificador de su agencia (solo Kickstart). id = id del guion en registros/.
+  if (body.accion === 'plan_mandar') {
+    const id = String(body.id || '').replace(/[^a-z0-9-]/gi, '');
+    const slug = id.split('-').slice(1).join('-');
+    if (!/^[a-f0-9]{32}$/.test(slug)) return [400, { error: 'id' }];
+    // Se busca en el mes que diga el pedido y, si no, en el actual y los dos anteriores
+    const meses = [body.mesRegistro, mesActual(ahora), mesActual(new Date(ahora.getFullYear(), ahora.getMonth() - 1, 15)), mesActual(new Date(ahora.getFullYear(), ahora.getMonth() - 2, 15))].filter(mesValido);
+    let r = null;
+    for (const m of meses) { r = await store.get(`registros/${m}/${id}`, { type: 'json' }); if (r) break; }
+    if (!r || r.slug !== slug || !r.salida) return [404, { error: 'no_encontrado' }];
+    const key = `planificador/${slug}/${id}`;
+    const previo = await store.get(key, { type: 'json' });
+    const g = {
+      id, slug, agencia: r.agencia, mes: mesValido(body.mes) ? body.mes : mesActual(ahora),
+      destino: (r.form && r.form.destino) || r.salida.destino || '', titulo: r.salida.titulo || '', salida: r.salida,
+      enviado: (previo && previo.enviado) || ahora.toISOString(), estado: (previo && previo.estado) || 'para_grabar', grabado: (previo && previo.grabado) || '',
+    };
+    await store.setJSON(key, g);
+    return [200, { ok: true, guion: g }];
+  }
+  if (body.accion === 'plan_quitar') {
+    const id = String(body.id || '').replace(/[^a-z0-9-]/gi, '');
+    const slug = id.split('-').slice(1).join('-');
+    if (!/^[a-f0-9]{32}$/.test(slug)) return [400, { error: 'id' }];
+    await store.delete(`planificador/${slug}/${id}`);
+    return [200, { ok: true }];
+  }
+  if (body.accion === 'plan_lista') {
+    const slug = /^[a-f0-9]{32}$/.test(body.slug || '') ? body.slug : '';
+    return [200, { guiones: await guionesPlanificador(store, slug) }];
+  }
   if (body.accion === 'sumar') {
     const slug = body.usuario ? await idUsuario(body.usuario) : String(body.slug || '');
     if (!/^[a-f0-9]{32}$/.test(slug)) return [400, { error: 'slug' }];

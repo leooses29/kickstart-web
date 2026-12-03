@@ -48,6 +48,12 @@ td.n{font-variant-numeric:tabular-nums;}
       <div class="scroll"><table><thead><tr><th>Agencia</th><th>Créditos usados</th><th>Extra</th><th>Guiones</th><th>👍</th><th>👎</th><th>Costo aprox.</th></tr></thead><tbody class="js-ag"></tbody></table></div>
     </div>
 
+    <div class="card box">
+      <div class="sec-t mono" style="font-size:12px; color:var(--muted); margin-bottom:6px;">GUIONES EN LOS PLANIFICADORES DE LAS AGENCIAS</div>
+      <p style="color:var(--muted); font-size:13px; margin:0 0 10px;">Este navegador queda habilitado para mandar guiones al planificador desde Guiones para anuncios (entrando con el perfil de la agencia). <button type="button" class="mini js-olvidar">Olvidar en este navegador</button></p>
+      <div class="scroll"><table><thead><tr><th>Agencia</th><th>Mes</th><th>Guion</th><th>Estado</th></tr></thead><tbody class="js-plan"></tbody></table></div>
+    </div>
+
     <form class="card box fila js-sumar">
       <div><label for="u">Usuario de la agencia</label><input id="u" required placeholder="Ej: gftravel"></div>
       <div style="max-width:140px;"><label for="c">Créditos</label><input id="c" type="number" value="10" required></div>
@@ -83,7 +89,13 @@ td.n{font-variant-numeric:tabular-nums;}
   function msg(t) { $('.js-msg').textContent = t; $('.js-msg').hidden = !t; }
 
   async function cargar() {
-    try { datos = await api({ mes: $('#m').value }); msg(''); pintar(); $('.js-panel').hidden = false; }
+    try {
+      datos = await api({ mes: $('#m').value }); msg(''); pintar(); $('.js-panel').hidden = false;
+      try { localStorage.setItem('kickstart.claveAdmin', clave); } catch (e) {}
+      const pl = await api({ accion: 'plan_lista' }).catch(() => ({ guiones: [] }));
+      const MES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+      $('.js-plan').innerHTML = (pl.guiones || []).map(g => { const [y, m] = g.mes.split('-').map(Number); return `<tr><td>${esc(g.agencia)}</td><td>${MES[m - 1]} ${y}</td><td>${esc(g.titulo || g.destino)}</td><td>${g.estado === 'grabado' ? '<b style="color:#7BD389;">Grabado ✓</b>' : 'Para grabar'}</td></tr>`; }).join('') || '<tr><td colspan="4" style="color:var(--muted);">Todavía no mandaste guiones al planificador.</td></tr>';
+    }
     catch (e) { msg(e.message === 'clave' ? 'Clave incorrecta.' : 'No se pudo cargar el panel.'); }
   }
 
@@ -108,6 +120,7 @@ td.n{font-variant-numeric:tabular-nums;}
   }
 
   $('.js-login').addEventListener('submit', e => { e.preventDefault(); clave = $('#k').value; cargar(); });
+  document.addEventListener('click', e => { if (e.target.closest('.js-olvidar')) { try { localStorage.removeItem('kickstart.claveAdmin'); } catch (er) {} e.target.textContent = 'Listo: este navegador ya no manda guiones'; } });
   $('.js-sumar').addEventListener('submit', async e => {
     e.preventDefault();
     try { await api({ accion: 'sumar', usuario: $('#u').value, cantidad: Number($('#c').value), mes: $('#m').value }); msg('Créditos sumados.'); cargar(); }

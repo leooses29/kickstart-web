@@ -25,6 +25,12 @@ sus datos con el código nuevo y el anterior deja de funcionar.
   solo su tipo y tamaño. En "Otra versión" o "Ajustar" se vuelve a mandar el archivo si sigue cargado en la pantalla.
 - **Desde el Generador de flyers**: el botón "Crear guion para anuncios con este flyer" abre esta página con el flyer adjunto y
   destino, paquete y precio completados (mismo traspaso que la Secuencia de historias: `Portal.traspaso.dejar(datos, 'guion')`).
+- **Guiones al planificador de la agencia (solo Kickstart)**: en un navegador donde se entró una vez al panel interno
+  (`/portal/admin-ia.html`, guarda la clave en ese navegador), cada guion de Guiones para anuncios muestra "Mandar al planificador"
+  (con el mes) y después "Avisar a la agencia por WhatsApp" (mensaje armado, sin número: se elige el chat). La agencia lo ve en
+  vivo en Planificación → "Guiones del mes" y en Guiones para anuncios → "Guiones que te preparó Kickstart para grabar", y lo marca
+  con "Ya lo grabé". El panel interno lista todos con su estado. Se guardan en Netlify Blobs: `planificador/<agencia>/<id del guion>`.
+  Acciones: `/api/ia-admin` `plan_mandar`, `plan_quitar`, `plan_lista`; `/api/ia` `planificador`, `grabado`.
 - Funciones de Netlify: `netlify/functions/ia.mjs` (`/api/ia`) y `netlify/functions/ia-admin.mjs` (`/api/ia-admin`).
   La lógica está en `netlify/lib/ia-core.mjs`; las instrucciones de la IA en `netlify/lib/instrucciones.mjs`
   (editá ese texto para ajustar la estrategia).

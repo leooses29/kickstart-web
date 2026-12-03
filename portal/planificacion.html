@@ -168,7 +168,10 @@ function estado(p){
 document.getElementById('nombre').textContent = E.nombre;
 document.getElementById('upd').textContent = 'Actualizado el ' + D.actualizado;
 
-const months = [...new Set(P.map(p => p.fecha.slice(0,7)))].sort();
+// Guiones para anuncios que Kickstart mandó al planificador (se leen en vivo, no esperan la actualización de la mañana)
+let KG = [];
+try { KG = (await Portal.apiGuiones(S, { accion: 'planificador' })).guiones || []; } catch (e) {}
+const months = [...new Set([...P.map(p => p.fecha.slice(0,7)), ...KG.map(g => g.mes)])].sort();
 let cur = TODAY.slice(0,7);
 if (months.length && !months.includes(cur)) cur = months.find(m => m > cur) || months[months.length-1];
 const bounds = months.length ? [months[0] < TODAY.slice(0,7) ? months[0] : months[0], months[months.length-1]] : [cur, cur];
@@ -202,11 +205,13 @@ function render(){
 function guionesMes(ym){
   const gs = G.filter(g => (g.postId && P.find(p => p.id === g.postId) ? P.find(p => p.id === g.postId).fecha.slice(0,7) : g.mes) === ym);
   const rec = (D.guionRec || {})[ym];
-  if (!gs.length && !rec) return '';
+  const ks = KG.filter(g => g.mes === ym);
+  if (!gs.length && !rec && !ks.length) return '';
   const fecha = g => { const p = P.find(x => x.id === g.postId); return p ? p.fecha : ''; };
   gs.sort((a,b) => (fecha(a)||'9').localeCompare(fecha(b)||'9'));
   return `<div class="gsec"><h2>Guiones del mes</h2>
     ${rec ? `<details class="g" style="margin-bottom:10px;border-left:3px solid var(--accent)"><summary><b>Recomendaciones para grabar</b></summary><p class="gt">${esc(rec)}</p></details>` : ''}
+    ${ks.length ? `<p style="margin:0 0 8px;color:var(--muted);font-size:14px">Guiones para anuncios: grabalos a cámara, dejá los videos en tu Drive y marcá "Ya lo grabé".</p><div class="gl" style="margin-bottom:10px">${ks.map(g => Portal.tarjetaGuion(g)).join('')}</div>` : ''}
     <div class="gl">${gs.map(g => { const f = fecha(g); return `<details class="g"><summary><b>${esc(g.titulo || 'Guion')}</b>${f ? `<span class="when">${fmtDay(f)}</span>` : ''}${g.archivo ? `<button class="doc" data-doc="${esc(g.archivo)}">Ver documento</button>` : ''}${f ? `<button class="open" data-id="${esc(g.postId)}">Ver publicación</button>` : ''}</summary>${g.guion ? `<p class="gt">${esc(g.guion)}</p>` : (g.archivo ? '<p class="gt" style="color:var(--muted)">El guion está en el documento adjunto.</p>' : '')}</details>`; }).join('')}</div></div>`;
 }
 function extra(){
@@ -260,7 +265,17 @@ async function verDoc(id){
   else fr.src = url;
   v.querySelector('.msg').replaceWith(fr);
 }
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
+  const kb = e.target.closest('[data-kg-grabado]');
+  if (kb) {
+    kb.disabled = true;
+    try {
+      const j = await Portal.apiGuiones(S, { accion: 'grabado', id: kb.dataset.kgGrabado, grabado: kb.dataset.v === '1' });
+      KG = KG.map(g => g.id === j.guion.id ? j.guion : g); render();
+      const d = document.querySelector(`[data-kg="${j.guion.id}"]`); if (d) d.open = true;
+    } catch (er) { kb.disabled = false; }
+    return;
+  }
   const d = e.target.closest('[data-doc]'); if (d) { e.preventDefault(); e.stopPropagation(); verDoc(d.dataset.doc); return; }
   if (e.target.closest('[data-cdoc]')) { cerrarDoc(); return; }
   const c = e.target.closest('[data-id]'); if (c) { open(c.dataset.id); return; }

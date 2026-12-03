@@ -45,6 +45,10 @@
 .cargando i{display:block; width:34px; height:34px; margin:0 auto 14px; border-radius:50%; border:3px solid rgba(255,193,7,.2); border-top-color:var(--yellow); animation:gira 1s linear infinite;}
 @keyframes gira{to{transform:rotate(360deg);}}
 .hist{margin-top:32px;}
+.ks{border:1px dashed rgba(255,193,7,.45); border-radius:var(--r-md); padding:14px; display:flex; flex-direction:column; gap:10px; background:rgba(255,193,7,.04);}
+.ks .fila{display:flex; flex-wrap:wrap; gap:8px; align-items:center;}
+.ks select{padding:8px 10px; min-height:40px;}
+.ks .ok{color:#7BD389; font-size:14px; font-weight:600;}
 .hist ul{list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:6px;}
 .hist button{width:100%; display:flex; justify-content:space-between; gap:12px; text-align:left; background:var(--bg-card); border:1px solid var(--line); border-radius:var(--r-sm); padding:12px 14px; color:var(--white); font:500 14px var(--f); cursor:pointer;}
 .hist button:hover{border-color:rgba(255,193,7,.4);}
@@ -143,6 +147,12 @@
       <div class="card res js-res" aria-live="polite">
         <div class="vacio">Tu guion va a aparecer acá, con el hook principal, 3 hooks alternativos y el copy para el anuncio.</div>
       </div>
+    </div>
+
+    <div class="hist js-grabar" hidden>
+      <div class="sec-t">Guiones que te preparó Kickstart para grabar</div>
+      <p style="color:var(--muted); font-size:14px; margin:0 0 10px;">Grabalos a cámara y dejá los videos en tu Drive. Cuando termines uno, marcalo con "Ya lo grabé".</p>
+      <div class="js-grabar-list" style="display:flex; flex-direction:column; gap:8px;"></div>
     </div>
 
     <div class="hist js-hist" hidden>
@@ -290,7 +300,8 @@
           <input class="js-coment" maxlength="500" placeholder="Contanos qué cambiarías (opcional)" style="flex:1; min-width:180px; padding:9px 12px;" value="${esc(actual.comentario || '')}">
           <button type="button" class="mini js-enviar-voto">Enviar</button>
         </div>
-      </div>`;
+      </div>
+      <div class="js-ks"></div>`;
     if (creditos) pintarCreditos(creditos);
     $('.js-copiar').onclick = e => copiar(textoGuion(r), e.currentTarget);
     document.querySelectorAll('.js-copia-hook').forEach(b => b.onclick = e => copiar(r.hooksAlternativos[+b.dataset.i].hook, e.currentTarget));
@@ -298,6 +309,7 @@
     $('.js-ajuste').onsubmit = e => { e.preventDefault(); const v = e.target.ajuste.value.trim(); if (v) generar({ baseId: actual.id, ajuste: v }); };
     document.querySelectorAll('.js-voto').forEach(b => b.onclick = () => { actual.voto = Number(b.dataset.v); document.querySelectorAll('.js-voto').forEach(x => x.setAttribute('aria-pressed', String(x === b))); enviarVoto(); });
     $('.js-enviar-voto').onclick = e => enviarVoto(e.currentTarget);
+    pintarKickstart();
   }
 
   async function enviarVoto(btn) {
@@ -352,6 +364,66 @@
   }
 
   $('.js-form').addEventListener('submit', e => { e.preventDefault(); generar(); });
+
+  // --- Planificador de la agencia ---
+  // Kickstart (navegador con la clave del panel interno) manda el guion al planificador y avisa por WhatsApp.
+  let enPlan = {};   // id del guion → guion en el planificador
+  const mesesOpc = () => { const d = new Date(); return [0, 1, 2].map(k => { const x = new Date(d.getFullYear(), d.getMonth() + k, 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`; }); };
+  function pintarKickstart() {
+    const box = $('.js-ks'); if (!box) return;
+    if (!Portal.claveKickstart() || !actual || !actual.id) { box.innerHTML = ''; return; }
+    const g = enPlan[actual.id];
+    const delMes = g ? Object.values(enPlan).filter(x => x.mes === g.mes) : [];
+    box.innerHTML = `<div class="ks">
+      <div class="sec-t" style="margin:0;">Solo Kickstart · Planificador de la agencia</div>
+      ${g ? `<div class="ok">En el planificador de ${esc(Portal.nombreMes(g.mes))} ✓ ${g.estado === 'grabado' ? '· la agencia ya lo grabó' : '· para grabar'}</div>
+        <div class="fila">
+          <a class="btn btn-primary sm" style="min-height:40px;" target="_blank" rel="noopener" href="${Portal.avisoWhatsApp(s.nombre || '', g.mes, delMes.map(x => x.titulo || x.destino))}">Avisar a la agencia por WhatsApp</a>
+          <button type="button" class="mini js-ks-quitar">Quitar del planificador</button>
+        </div>`
+      : `<div class="fila">
+          <select class="js-ks-mes" aria-label="Mes del planificador">${mesesOpc().map(m => `<option value="${m}">${esc(Portal.nombreMes(m))}</option>`).join('')}</select>
+          <button type="button" class="btn btn-primary sm js-ks-mandar" style="min-height:40px;">Mandar al planificador</button>
+        </div>`}
+      <div class="js-ks-err" style="color:var(--muted); font-size:13px;" hidden></div>
+    </div>`;
+    const fallo = e => { const m = $('.js-ks-err'); m.hidden = false; m.textContent = e.message === 'clave' ? 'La clave del panel interno venció. Entrá de nuevo a admin-ia.html en este navegador.' : 'No se pudo. Probá de nuevo.'; };
+    const mandar = $('.js-ks-mandar');
+    if (mandar) mandar.onclick = async () => {
+      mandar.disabled = true;
+      try { const j = await Portal.apiKickstart({ accion: 'plan_mandar', id: actual.id, mes: $('.js-ks-mes').value }); enPlan[actual.id] = j.guion; pintarKickstart(); }
+      catch (e) { mandar.disabled = false; fallo(e); }
+    };
+    const quitar = $('.js-ks-quitar');
+    if (quitar) quitar.onclick = async () => {
+      quitar.disabled = true;
+      try { await Portal.apiKickstart({ accion: 'plan_quitar', id: actual.id }); delete enPlan[actual.id]; pintarKickstart(); }
+      catch (e) { quitar.disabled = false; fallo(e); }
+    };
+  }
+  // La agencia: guiones que le mandó Kickstart, con "Ya lo grabé"
+  let paraGrabar = [];
+  function pintarParaGrabar() {
+    $('.js-grabar').hidden = !paraGrabar.length;
+    $('.js-grabar-list').innerHTML = paraGrabar.map(g => Portal.tarjetaGuion(g)).join('');
+  }
+  $('.js-grabar-list').addEventListener('click', async e => {
+    const b = e.target.closest('[data-kg-grabado]'); if (!b) return;
+    b.disabled = true;
+    try {
+      const j = await Portal.apiGuiones(s, { accion: 'grabado', id: b.dataset.kgGrabado, grabado: b.dataset.v === '1' });
+      paraGrabar = paraGrabar.map(g => g.id === j.guion.id ? j.guion : g);
+      if (enPlan[j.guion.id]) enPlan[j.guion.id] = j.guion;
+      const abierto = j.guion.id; pintarParaGrabar();
+      const d = document.querySelector(`.js-grabar-list [data-kg="${abierto}"]`); if (d) d.open = true;
+    } catch (er) { b.disabled = false; }
+  });
+  (async () => {
+    try { const j = await Portal.apiGuiones(s, { accion: 'planificador' }); paraGrabar = j.guiones || []; pintarParaGrabar(); } catch (e) {}
+    if (Portal.claveKickstart()) {
+      try { const j = await Portal.apiKickstart({ accion: 'plan_lista', slug: s.slug }); enPlan = {}; (j.guiones || []).forEach(g => { enPlan[g.id] = g; }); pintarKickstart(); } catch (e) {}
+    }
+  })();
 
   // Viene del Generador de flyers: completa destino, paquete y precio, y deja el flyer adjunto (guardado en este navegador)
   try {

@@ -206,5 +206,70 @@
     }
   };
 
-  window.Portal = { sidebar, tieneFlyer, tieneHistorias, tieneCotizador, traspaso, urlSegura, esc, abrir, abrirArchivo, ingresar, guardar, leer, salir, requerirSesion, soloAnuncios, normUsuario, idUsuario };
+  // --- Guiones que Kickstart manda al planificador de la agencia ---
+  // Solo Kickstart puede mandarlos: el navegador recuerda la clave del panel interno (admin-ia.html) y con ella llama a /api/ia-admin.
+  const CLAVE_KS = 'kickstart.claveAdmin';
+  function claveKickstart() { try { return localStorage.getItem(CLAVE_KS) || ''; } catch (e) { return ''; } }
+  function recordarClaveKickstart(k) { try { if (k) localStorage.setItem(CLAVE_KS, k); else localStorage.removeItem(CLAVE_KS); } catch (e) {} }
+  async function apiKickstart(body) {
+    const r = await fetch('/api/ia-admin', { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin-key': claveKickstart() }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401) { recordarClaveKickstart(''); throw new Error('clave'); }
+    if (!r.ok) throw new Error(j.error || 'red');
+    return j;
+  }
+  // La agencia lee sus guiones y marca "Ya lo grabé"
+  async function apiGuiones(s, body) {
+    const r = await fetch('/api/ia', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ slug: s.slug, code: s.code, ...body }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'red');
+    return j;
+  }
+  const MESES_G = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const nombreMes = ym => { const [y, m] = String(ym || '').split('-').map(Number); return m ? `${MESES_G[m - 1]} ${y}` : ''; };
+  function cssGuiones() {
+    if (document.getElementById('kg-css')) return;
+    const st = document.createElement('style'); st.id = 'kg-css';
+    st.textContent = `.kg{background:var(--surface,#151515);border:1px solid var(--line,#2a2a2a);border-radius:12px}
+.kg summary{list-style:none;cursor:pointer;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.kg summary::-webkit-details-marker{display:none}
+.kg summary::before{content:'▸';color:var(--muted,#999);transition:transform .15s}
+.kg[open] summary::before{transform:rotate(90deg)}
+.kg summary b{flex:1;min-width:180px}
+.kg .kg-st{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;background:rgba(255,193,7,.14);color:var(--yellow,#FFC107)}
+.kg .kg-st.ok{background:rgba(76,175,80,.16);color:#7BD389}
+.kg .kg-in{padding:0 16px 16px;display:flex;flex-direction:column;gap:12px}
+.kg .kg-hook{font-size:17px;font-weight:700;line-height:1.35}
+.kg .kg-l{display:grid;grid-template-columns:70px 1fr;gap:4px 12px;font-size:14px;line-height:1.5}
+.kg .kg-l .t{color:var(--muted,#999);font-size:12px;padding-top:2px}
+.kg .kg-l .e{color:var(--muted,#999);font-size:12px}
+.kg .kg-sub{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#999)}
+.kg .kg-copy{white-space:pre-wrap;font-size:14px;line-height:1.5}
+.kg .kg-btn{align-self:flex-start;background:var(--yellow,#FFC107);color:#0A0A0A;border:0;border-radius:8px;padding:8px 14px;font-weight:700;font-size:13px;cursor:pointer}
+.kg .kg-btn.alt{background:none;color:inherit;border:1px solid var(--line,#2a2a2a)}`;
+    document.head.appendChild(st);
+  }
+  // Tarjeta de un guion (con hook, bloques, hooks alternativos y copy). conBoton = muestra "Ya lo grabé".
+  function tarjetaGuion(g, conBoton = true) {
+    cssGuiones();
+    const r = g.salida || {}, ok = g.estado === 'grabado';
+    const lineas = (r.guion || []).map(l => `<div class="t">${esc(l.tiempo)}</div><div>${esc(l.texto)}${l.edicion ? `<div class="e">Edición: ${esc(l.edicion)}</div>` : ''}</div>`).join('');
+    const alts = (r.hooksAlternativos || []).map(h => `<div>· ${esc(h.hook)}</div>`).join('');
+    return `<details class="kg" data-kg="${esc(g.id)}"><summary><b>${esc(g.titulo || g.destino || 'Guion')}</b><span class="kg-st ${ok ? 'ok' : ''}">${ok ? 'Grabado ✓' : 'Para grabar'}</span></summary>
+      <div class="kg-in">
+        <div><div class="kg-sub">Hook</div><div class="kg-hook">${esc(r.hookPrincipal || '')}</div></div>
+        ${lineas ? `<div><div class="kg-sub">Guion para leer a cámara</div><div class="kg-l">${lineas}</div></div>` : ''}
+        ${alts ? `<div><div class="kg-sub">Otros hooks posibles</div><div style="font-size:14px;line-height:1.5">${alts}</div></div>` : ''}
+        ${r.copy ? `<div><div class="kg-sub">Copy del anuncio</div><div class="kg-copy">${esc(r.copy)}</div></div>` : ''}
+        ${conBoton ? `<button type="button" class="kg-btn ${ok ? 'alt' : ''}" data-kg-grabado="${esc(g.id)}" data-v="${ok ? 0 : 1}">${ok ? 'Marcar como pendiente' : 'Ya lo grabé'}</button>` : ''}
+      </div></details>`;
+  }
+  // Mensaje para avisarle a la agencia por WhatsApp (sin número: WhatsApp pregunta a quién mandarlo)
+  function avisoWhatsApp(agencia, mes, titulos) {
+    const lista = titulos.filter(Boolean).map(t => `• ${t}`).join('\n');
+    const txt = `¡Hola${agencia ? ' ' + agencia : ''}! 👋 Ya están cargados en tu planificador los guiones de ${nombreMes(mes)}:\n${lista}\n\nGrabalos y dejalos cargados en el Drive. Los ves en el portal: https://kickstartmarketing.com.ar/portal/login.html\n¡Gracias!`;
+    return 'https://wa.me/?text=' + encodeURIComponent(txt);
+  }
+
+  window.Portal = { claveKickstart, recordarClaveKickstart, apiKickstart, apiGuiones, tarjetaGuion, avisoWhatsApp, nombreMes, sidebar, tieneFlyer, tieneHistorias, tieneCotizador, traspaso, urlSegura, esc, abrir, abrirArchivo, ingresar, guardar, leer, salir, requerirSesion, soloAnuncios, normUsuario, idUsuario };
 })();
