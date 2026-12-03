@@ -74,23 +74,21 @@ Variables de entorno en Netlify (Site configuration → Environment variables):
      del paso 2. Volver a publicar el sitio (Deploys → Trigger deploy).
 
   Para sumar otra agencia: agregar su línea en `netlify/lib/carpetas-paquetes.mjs`.
-- **Fondos sugeridos**: el generador muestra fotos del "Banco de fondos Kickstart" de Drive (una subcarpeta por destino y
-  una "General"). Busca la subcarpeta que coincide con el destino cargado (o la que se elija de la lista) y suma las
-  generales. Para agregar fotos alcanza con subirlas a la carpeta del destino: no hay que publicar nada. Fotos propias de
-  una agencia: agregar su carpeta en `FONDOS_AGENCIA` (`netlify/lib/carpetas-paquetes.mjs`) y aparecen primero.
-  Lo sirve el mismo script de Google (`tools/drive-flyers.gs`, acciones `fondos` y `fondo`).
-- **Buscar fotos en Unsplash**: debajo de los fondos sugeridos, el agente busca fotos en Unsplash (por defecto con el
+- **Fondos sugeridos (Banco de fondos de Drive)**: desde dic 2026 NO se muestran en el Generador de flyers (las fotos del
+  banco todavía no están a la altura): el fondo sale de Unsplash o de una foto subida. El backend sigue disponible
+  (`/api/flyer-drive`, acciones `fondos` y `fondo`, script `tools/drive-flyers.gs`) y la Secuencia de historias lo sigue usando.
+- **Buscar fotos en Unsplash**: el agente busca fotos en Unsplash (por defecto con el
   destino cargado) y toca una para usarla de fondo. Función `netlify/functions/fotos.mjs` (`/api/fotos`, acciones
   `estado`, `buscar` y `usar`). Se activa sola cuando existe la variable `UNSPLASH_ACCESS_KEY` en Netlify (la Access Key de
   la app "Portal Kickstart" en unsplash.com/oauth/applications); sin ella el bloque no aparece. Reglas de Unsplash que la
   herramienta ya cumple: las fotos se cargan desde las direcciones de Unsplash (hotlinking), se muestra el crédito del
   fotógrafo con link y, al elegir una foto, se le avisa a Unsplash (acción `usar`). En modo demo Unsplash permite 50
   búsquedas por hora para todo el portal; para más, pedir "Apply for production" en la página de la app.
-- **Encuadre automático**: al poner una foto (subida o del banco), la IA marca dónde están las personas (acción `encuadre`
+- **Encuadre automático**: al poner una foto (subida o de Unsplash), la IA marca dónde están las personas (acción `encuadre`
   de `/api/ia`, no usa créditos; tope de 400 por agencia por mes) y el generador elige para cada formato el zoom y la
   posición en que el texto de la plantilla no tape caras ni cuerpos. Las zonas de texto se miden solas a partir de lo que
   dibuja cada plantilla, así que sirve para cualquier plantilla nueva sin configurar nada.
-- Plantillas cargadas: GF Travel, Aterrizar Villa María, Aterrizar Oliva y Netanya (todas con historia 1080×1920 y cuadrado 1080×1080).
+- Plantillas cargadas: GF Travel, Aterrizar Villa María (PSD "flyer_2026_edith", versión dic 2026: lo que incluye va en una píldora violeta y el llamado a la acción en una blanca), Aterrizar Oliva y Netanya (todas con historia 1080×1920 y cuadrado 1080×1080).
   La de Aterrizar usa las tipografías originales del PSD (Gilroy y Travellia), cargadas como .woff2 en su carpeta.
   La de Netanya Viajes (`b03441d78ee8cf115e38f15015eaa4d5`, solo anuncios) replica el PSD "flyer_estetica_2"; usa Kanit
   en lugar de Kiro (la del PSD, paga): para pasar a Kiro, subir sus .woff2 y cambiar `fuentes` y `FONT` en su plantilla.js.

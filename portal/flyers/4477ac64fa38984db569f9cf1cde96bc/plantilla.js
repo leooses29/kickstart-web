@@ -1,7 +1,10 @@
-/* Plantilla de flyer de Aterrizar (sucursal Villa María), del PSD "flyer_2026_edith".
+/* Plantilla de flyer de Aterrizar (sucursal Villa María), del PSD "flyer_2026_edith" (versión dic 2026).
    Historia 1080×1920 (réplica del PSD) y cuadrado 1080×1080 (adaptación).
-   Tipografías del PSD: Gilroy Heavy y Medium (títulos, lista y precio) y Travellia (la frase de arriba).
-   El pin, la ola y el logo son imágenes sacadas del PSD.
+   Estructura: frase manuscrita + destino arriba, debajo una píldora violeta con lo que incluye en una línea
+   ("Aéreos - 7 Noches - ...") y una píldora blanca con el llamado a la acción; abajo la caja del precio, la ola y el logo.
+   Tipografías del PSD: Gilroy Heavy y Medium (títulos, píldoras y precio) y Travellia (la frase de arriba).
+   El PSD usa Gilroy Bold en "Reservá Hoy!": acá va en Heavy (no tenemos el .woff2 de Bold).
+   La ola y el logo son imágenes sacadas del PSD (pin.png queda en la carpeta porque lo usan las historias).
    Contrato con flyers.html: ver la plantilla de GF Travel. */
 window.PlantillaFlyer = {
   archivo: 'flyer',
@@ -14,16 +17,16 @@ window.PlantillaFlyer = {
     { family: 'Gilroy AVM', weight: 900, file: 'gilroy-heavy.woff2' },
     { family: 'Travellia AVM', weight: 400, file: 'travellia.woff2' }
   ],
-  imagenes: { pin: 'pin.png', zocalo: 'zocalo.png', logo: 'logo.png' },
+  imagenes: { zocalo: 'zocalo.png', logo: 'logo.png' },
   muestra: { file: 'foto-muestra.jpg', ox: 0, oy: 0 },
 
   secciones: [
     { titulo: 'Paquete', campos: [
       { id: 'frase', label: 'Frase de arriba (opcional)', max: 24, hint: 'Va en letra manuscrita. Dejala vacía para no mostrarla.', valor: 'Vivi el encanto de:' },
       { id: 'destino', label: 'Destino', tipo: 'textarea', filas: 2, max: 24, lineas: 2, hint: 'Corto. Máximo 2 líneas (Enter = salto de línea).', valor: 'Maragogi' },
-      { id: 'pais', label: 'País (va en el pin)', max: 14, hint: 'Solo el país. Ej: Brasil, México, Caribe.', valor: 'Brasil' },
-      { id: 'fecha', label: 'Fecha / salida (opcional)', max: 20, hint: 'Si la cargás, va arriba de la lista en negrita.', valor: '' },
-      { id: 'incluye', label: 'Qué incluye', tipo: 'textarea', filas: 4, max: 80, lineas: 5, hint: 'Un ítem por línea, hasta 5. Ej: Aéreos / 7 Noches / Traslados / Desayuno', valor: 'Aéreos\n7 Noches\nTraslados\nDesayuno' }
+      { id: 'fecha', label: 'Fecha / salida (opcional)', max: 20, hint: 'Si la cargás, va primera en la píldora violeta, en negrita.', valor: '' },
+      { id: 'incluye', label: 'Qué incluye', tipo: 'textarea', filas: 4, max: 80, lineas: 5, hint: 'Un ítem por línea, hasta 5. Van todos en la píldora violeta separados por guiones. Ej: Aéreos / 7 Noches / Traslados / Desayuno', valor: 'Aéreos\n7 Noches\nTraslados\nDesayuno' },
+      { id: 'cta', label: 'Llamado a la acción (opcional)', max: 20, hint: 'Va en la píldora blanca. Dejalo vacío para no mostrarla.', valor: 'Reservá Hoy!' }
     ]},
     { titulo: 'Precio', campos: [
       { id: 'desde', label: 'Texto superior', max: 10, valor: 'desde', medio: true },
@@ -33,17 +36,17 @@ window.PlantillaFlyer = {
     ]}
   ],
   // Qué campo completa cada dato del ordenador de información (IA)
-  ia: { destino: 'destino', pais: 'pais', fecha: 'fecha', incluye: 'incluye', precio: 'precio', moneda: 'moneda', aclaracion: 'base' },
+  ia: { destino: 'destino', fecha: 'fecha', incluye: 'incluye', cta: 'cta', precio: 'precio', moneda: 'moneda', aclaracion: 'base' },
 
   ajustes: [
     { id: 'tamDestino', label: 'Tamaño del destino', hint: 'agrandá los destinos cortos o achicá los largos', min: 0.7, max: 1.8, step: 0.01, valor: 1 },
-    { id: 'altura', label: 'Altura del título', hint: 'más a la derecha = más arriba', min: -100, max: 200, step: 1, valor: 0 },
+    { id: 'altura', label: 'Altura del título', hint: 'más a la izquierda = más abajo', min: -500, max: 100, step: 1, valor: 0 },
     { id: 'luz', label: 'Luz detrás del texto', hint: 'aclara la izquierda de la foto', min: 0, max: 2, step: 0.01, valor: 1 }
   ],
 
   dibujar(ctx, h) {
     const W = h.W, H = h.H, FONT = "'Gilroy AVM'";
-    const C = { white: '#F9F7F7', violeta: '#5E2D89', verde: '#013834' };
+    const C = { white: '#F9F7F7', violeta: '#5E2D89' };
     const font = (w, s) => `${w} ${s}px ${FONT}`;
     const fit = (t, w, s, maxW) => {
       ctx.font = font(w, s); const m = ctx.measureText(t).width;
@@ -54,85 +57,101 @@ window.PlantillaFlyer = {
       ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + hh, r); ctx.arcTo(x + w, y + hh, x, y + hh, r);
       ctx.arcTo(x, y + hh, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
     };
+    // Sombra suave del PSD en la frase y el destino (opacidad 40 %, ángulo 30°, distancia 3, tamaño 9)
+    const sombra = sc => { ctx.shadowColor = 'rgba(11,11,13,.4)'; ctx.shadowBlur = 9 * sc; ctx.shadowOffsetX = -2.6 * sc; ctx.shadowOffsetY = 1.5 * sc; };
+    const sinSombra = () => { ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; };
     const v = h.v;
     const cuadrado = h.formato === 'cuadrado';
-    // s = escala del bloque de arriba (frase, destino, pin, lista); ps = escala del precio; zs = escala de ola y logo
+    // s = escala del bloque de arriba (frase, destino y píldoras); ps = escala del precio; zs = escala de ola y logo
     const L = cuadrado
-      ? { s: .55, base: 212, listaMin: 0, ps: .64, py: 610, boxMax: 520, zs: .72, zh: .62, zy: 1080 - 360 }
-      : { s: 1, base: 527, listaMin: 882.6, ps: 1, py: 1205, boxMax: 700, zs: 1, zh: 1, zy: 1340 };
-    const s = L.s;
+      ? { s: .6, base: 232, minTecho: 30, ps: .64, py: 655, boxMax: 520, zs: .72, zh: .62, zy: 1080 - 360, luzH: H }
+      : { s: 1, base: 362.4, minTecho: 110, ps: 1, py: 1245, boxMax: 700, zs: 1, zh: 1, zy: 1340, luzH: 1226 };
+    const s = L.s, CX = 540;
 
     // 1. Foto y luz suave a la izquierda (como la capa "Luz suave" del PSD)
     h.fondo();
     const k = h.n('luz');
-    const g = ctx.createLinearGradient(0, 0, 616, 0);
-    g.addColorStop(0, `rgba(223,242,252,${Math.min(1, .35 * k)})`);
-    g.addColorStop(1, 'rgba(223,242,252,0)');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, 616, cuadrado ? H : 1274);
+    const g = ctx.createLinearGradient(0, 0, 500, 0);
+    g.addColorStop(0, `rgba(224,241,255,${Math.min(1, .3 * k)})`);
+    g.addColorStop(1, 'rgba(224,241,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 500, L.luzH);
     ctx.textBaseline = 'alphabetic';
 
-    // 2. Destino (1 o 2 líneas) con la frase arriba
+    // 2. Destino (1 o 2 líneas) con la frase arriba. La última línea queda fija y el título crece hacia arriba.
     const lines = v('destino').split('\n').map(x => x.trim()).filter(Boolean);
-    const kd = h.n('tamDestino') || 1;   // tamaño del destino elegido por la agencia
-    let tSize = 185 * s * kd, lead = 160 * s * kd;
+    const kd = h.n('tamDestino') || 1;
+    let tSize = 185.3 * s * kd, lead = 160 * s * kd;
     ctx.font = font(900, tSize);
     let maxW = Math.max(1, ...lines.map(l => ctx.measureText(l).width));
-    const tope = 940;
-    if (maxW > tope) { const f = tope / maxW; tSize *= f; lead *= f; ctx.font = font(900, tSize); maxW = Math.max(...lines.map(l => ctx.measureText(l).width)); }
-    h.aviso('destino', tSize < 184.9 * s * kd ? 'El texto es largo: se achicó para que entre.' : '');
-    // La última línea queda fija y el título crece hacia arriba (así no baja sobre la foto)
+    const tope = 960;
+    if (maxW > tope) { const f = tope / maxW; tSize *= f; lead *= f; ctx.font = font(900, tSize); }
+    h.aviso('destino', tSize < 185.2 * s * kd ? 'El texto es largo: se achicó para que entre.' : '');
     // Si el destino quedó más grande que el diseño, la frase sube lo que crecen las mayúsculas (así no queda tapada)
     let crece = 0, asc = 0;
-    if (lines.length) { asc = ctx.measureText(lines[0]).actualBoundingBoxAscent; ctx.font = font(900, 185 * s); crece = Math.max(0, asc - ctx.measureText(lines[0]).actualBoundingBoxAscent); ctx.font = font(900, tSize); }
+    if (lines.length) { asc = ctx.measureText(lines[0]).actualBoundingBoxAscent; ctx.font = font(900, 185.3 * s); crece = Math.max(0, asc - ctx.measureText(lines[0]).actualBoundingBoxAscent); ctx.font = font(900, tSize); }
     const frase = v('frase').trim();
-    const sobreFrase = 115 * s + crece;   // distancia de la base de la primera línea a la base de la frase
+    const sobreFrase = 153.2 * s + crece;   // de la base de la primera línea del destino a la base de la frase (PSD)
     let lastBase = L.base - h.n('altura') * (cuadrado ? .6 : 1), firstBase = lastBase - lead * (lines.length - 1);
     // Que nada se salga por arriba: si el título (o la frase) queda muy arriba, todo el bloque baja
-    const techo = firstBase - (frase ? sobreFrase + 75 * s : asc), minTecho = cuadrado ? 24 : 120;
-    if (techo < minTecho) { lastBase += minTecho - techo; firstBase += minTecho - techo; }
+    const techo = firstBase - (frase ? sobreFrase + 75 * s : asc);
+    if (techo < L.minTecho) { lastBase += L.minTecho - techo; firstBase += L.minTecho - techo; }
     if (frase) {
-      const ff = 102 * s;
-      ctx.font = `400 ${ff}px 'Travellia AVM'`; ctx.textAlign = 'center';
-      ctx.lineJoin = 'round'; ctx.lineWidth = 3 * s; ctx.strokeStyle = '#F0F2F4'; ctx.fillStyle = C.white;
-      ctx.strokeText(frase, 540 + 51 * s, firstBase - sobreFrase); ctx.fillText(frase, 540 + 51 * s, firstBase - sobreFrase);
+      ctx.font = `400 ${102.3 * s}px 'Travellia AVM'`; ctx.textAlign = 'center'; ctx.fillStyle = C.white;
+      sombra(s); ctx.fillText(frase, CX, firstBase - sobreFrase); sinSombra();
     }
     ctx.font = font(900, tSize); ctx.fillStyle = C.white; ctx.textAlign = 'center';
-    lines.forEach((l, i) => ctx.fillText(l, 540, firstBase + lead * i));
+    sombra(s); lines.forEach((l, i) => ctx.fillText(l, CX, firstBase + lead * i)); sinSombra();
 
-    // 3. Pin con el país (la etiqueta verde se estira según el texto)
-    let abajo = lastBase + 60 * s;
-    if (v('pais').trim()) {
-      const t = v('pais').trim(), f = fit(t, 500, 66.6 * s, 560 * s);
-      const px = 157 * s + (540 - 540 * s), py = lastBase + 19 * s;   // el bloque se centra en 540
-      const pillX = px + 79 * s, pillY = py + 30 * s, pillW = f.w + 126 * s, pillH = 72 * s;
-      ctx.save(); ctx.translate(pillX, pillY + pillH / 2); ctx.rotate(-1.2 * Math.PI / 180);
-      rrect(0, -pillH / 2, pillW, pillH, 14 * s); ctx.fillStyle = C.verde; ctx.fill();
-      ctx.font = font(500, f.size); ctx.fillStyle = C.white; ctx.textAlign = 'left';
-      ctx.fillText(t, 57 * s, 22 * s);
-      ctx.restore();
-      ctx.drawImage(h.img.pin, px, py, 112 * s, 132 * s);
-      abajo = py + 132 * s;
-    }
-
-    // 4. Lista de lo que incluye (un ítem por línea; también acepta "A - B - C")
+    // 3. Píldora violeta: fecha (en negrita) + lo que incluye, en una línea separada por guiones.
+    //    Si no entra, la letra se achica hasta un 80 % y después pasa a 2 líneas.
     const items = v('incluye').split(/\n| - /).map(x => x.trim()).filter(Boolean).slice(0, 5);
     const fecha = v('fecha').trim();
-    const lsz = 51.3 * (cuadrado ? .74 : 1), llead = 60 * (cuadrado ? .74 : 1), lx = cuadrado ? 80 : 100;
-    let y = Math.max(L.listaMin, abajo + (cuadrado ? 95 : 150) * s);
-    // Si no entra antes de la caja del precio, la lista se achica (hasta 70 %) y después sube lo necesario
-    const n = items.length + (fecha ? 1 : 0), limite = L.py - (cuadrado ? 30 : 45);
-    let ls = 1;
-    if (n > 1 && y + (n - 1) * llead > limite) ls = Math.max(.7, (limite - y) / ((n - 1) * llead));
-    y = Math.min(y, limite - (n - 1) * llead * ls);
-    ctx.textAlign = 'left'; ctx.fillStyle = C.violeta;
-    if (fecha) { ctx.font = font(900, fit(fecha, 900, lsz * ls, 520).size); ctx.fillText(fecha, lx, y); y += llead * ls; }
-    items.forEach(it => { ctx.font = font(500, fit(it, 500, lsz * ls, 520).size); ctx.fillText(it, lx, y); y += llead * ls; });
+    const partes = (fecha ? [{ t: fecha, w: 900 }] : []).concat(items.map(t => ({ t, w: 500 })));
+    const SEP = ' - ', pill = 63 * s, rad = 30.3 * s, pad = 30 * s, maxPill = (cuadrado ? 940 : 1000);
+    let y = lastBase + 46.6 * s;   // arriba de la primera píldora (PSD: 409 con la base del destino en 362)
+    const medir = (fila, sz) => fila.reduce((a, p, i) => { ctx.font = font(p.w, sz); return a + ctx.measureText((i ? SEP : '') + p.t).width; }, 0);
+    const escribir = (fila, sz, x, by) => {
+      ctx.textAlign = 'left';
+      fila.forEach((p, i) => { const t = (i ? SEP : '') + p.t; ctx.font = font(p.w, sz); ctx.fillText(t, x, by); x += ctx.measureText(t).width; });
+    };
+    if (partes.length) {
+      let sz = 37.5 * s, filas = [partes];
+      const anchoTexto = maxPill - 2 * pad;
+      const w1 = medir(partes, sz);
+      if (w1 > anchoTexto) {
+        if (anchoTexto / w1 >= .8 || partes.length < 2) sz *= anchoTexto / w1;   // entra en una línea achicando hasta 80 %
+        else {
+          // Dos líneas: se corta donde queden más parejas
+          let mejor = 1, dif = Infinity;
+          for (let c = 1; c < partes.length; c++) { const d = Math.abs(medir(partes.slice(0, c), sz) - medir(partes.slice(c), sz)); if (d < dif) { dif = d; mejor = c; } }
+          filas = [partes.slice(0, mejor), partes.slice(mejor)];
+          const mw = Math.max(...filas.map(f => medir(f, sz)));
+          if (mw > anchoTexto) sz *= anchoTexto / mw;
+        }
+      }
+      const anchos = filas.map(f => medir(f, sz)), wMax = Math.max(...anchos);
+      const linea = 44 * s, alto = pill + linea * (filas.length - 1), ancho = wMax + 2 * pad;
+      rrect(CX - ancho / 2, y, ancho, alto, rad); ctx.fillStyle = C.violeta; ctx.fill();
+      ctx.fillStyle = C.white;
+      filas.forEach((f, i) => escribir(f, sz, CX - anchos[i] / 2, y + 42 * s + linea * i));
+      y += alto + 10 * s;
+    }
+
+    // 4. Píldora blanca con el llamado a la acción
+    const cta = v('cta').trim();
+    if (cta) {
+      const f = fit(cta, 900, 47.5 * s, (maxPill - 80) * s);
+      const ancho = Math.max(568 * s, f.w + 80 * s);
+      rrect(CX - ancho / 2, y, ancho, pill, rad); ctx.fillStyle = C.white; ctx.fill();
+      ctx.font = font(900, f.size); ctx.fillStyle = C.violeta; ctx.textAlign = 'center';
+      ctx.fillText(cta, CX, y + pill / 2 + f.size * .35);
+    }
 
     // 5. Ola, logo y precio
     const zs = L.zs;
     // La ola ocupa siempre todo el ancho; en el cuadrado se aplana (zh) para que no tape la foto
     ctx.drawImage(h.img.zocalo, -176, L.zy, 1402, 580 * L.zh);
-    ctx.drawImage(h.img.logo, 538 - 344 * zs, L.zy + 266 * L.zh, 688 * zs, 168 * zs);   // mismo lugar sobre la ola que en el PSD
+    ctx.drawImage(h.img.logo, 538 - 344 * zs, L.zy + 182 * L.zh, 688 * zs, 168 * zs);   // mismo lugar sobre la ola que en el PSD
 
     const p = v('precio').trim();
     if (p) {
@@ -142,14 +161,14 @@ window.PlantillaFlyer = {
       ctx.font = font(900, mSize); let wm = ctx.measureText(' ' + mon).width;
       let k2 = Math.min(1, (L.boxMax - 73 * ps) / (wn + wm));   // la caja crece hasta un tope; después se achica el número
       const x0 = 44 * ps, textR = x0 + (wn + wm) * k2;
-      const boxR = Math.max(550 * ps, textR + 29 * ps);
-      rrect(-87, Y, boxR + 87, 240 * ps, 50 * ps); ctx.fillStyle = C.violeta; ctx.fill();
+      const boxR = Math.max(551 * ps, textR + 29 * ps);
+      rrect(-88, Y, boxR + 88, 243 * ps, 50 * ps); ctx.fillStyle = C.violeta; ctx.fill();
       ctx.fillStyle = C.white; ctx.textAlign = 'left';
-      ctx.font = font(900, nSize * k2); ctx.fillText(p, x0, Y + 160 * ps);
-      ctx.font = font(900, mSize * k2); ctx.fillText(' ' + mon, x0 + wn * k2, Y + 160 * ps);
-      ctx.textAlign = 'right'; ctx.font = font(500, 67 * ps); ctx.fillText(v('desde'), textR, Y + 63 * ps);
-      ctx.textAlign = 'center'; const fb = fit(v('base'), 500, 41 * ps, boxR - 40 * ps);
-      ctx.font = font(500, fb.size); ctx.fillText(v('base'), (x0 + textR) / 2, Y + 201 * ps);
+      ctx.font = font(900, nSize * k2); ctx.fillText(p, x0, Y + 161 * ps);
+      ctx.font = font(900, mSize * k2); ctx.fillText(' ' + mon, x0 + wn * k2, Y + 161 * ps);
+      ctx.textAlign = 'right'; ctx.font = font(500, 67 * ps); ctx.fillText(v('desde'), textR, Y + 73 * ps);
+      ctx.textAlign = 'center'; const fb = fit(v('base'), 500, 41.3 * ps, boxR - 40 * ps);
+      ctx.font = font(500, fb.size); ctx.fillText(v('base'), (x0 + textR) / 2, Y + 202 * ps);
     }
   }
 };

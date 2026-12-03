@@ -107,15 +107,6 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
         <input type="file" class="js-file" accept="image/*" hidden>
         <div class="hint" style="margin-top:-6px;">Ideal: foto de buena calidad (1080 px o más). Cada formato guarda su propio encuadre.</div>
         <label class="check"><input type="checkbox" id="aj-auto" checked> Encuadre automático: que el texto no tape a las personas</label>
-        <div class="js-fondos" style="display:flex; flex-direction:column; gap:10px;" hidden>
-          <div class="sec-t" style="margin:6px 0 0;">Fondos sugeridos</div>
-          <div class="row2">
-            <select class="js-fondos-dest" aria-label="Destino del banco de fondos"><option value="">Según el destino cargado</option></select>
-            <button type="button" class="btn btn-ghost sm js-fondos-ver" style="justify-content:center;">Ver fondos</button>
-          </div>
-          <div class="fondos-grid js-fondos-grid"></div>
-          <div class="hint js-fondos-msg" style="margin:0;"></div>
-        </div>
         <div class="js-unsplash" style="display:flex; flex-direction:column; gap:10px;" hidden>
           <div class="sec-t" style="margin:6px 0 0;">Buscar fotos en Unsplash</div>
           <div class="us-row">
@@ -497,37 +488,8 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
   }
   apiDrive({ accion: 'estado' }).then(j => {
     if (j.carpeta && j.configurado) $('.js-drive').hidden = false;
-    if (j.fondos) $('.js-fondos').hidden = false;
   }).catch(() => {});
 
-  // 8. Fondos sugeridos del Banco de fondos (Drive): primero los de la agencia, después los del destino y los generales
-  async function verFondos() {
-    const btn = $('.js-fondos-ver'), msg = $('.js-fondos-msg');
-    btn.disabled = true; btn.textContent = 'Buscando…'; msg.textContent = '';
-    try {
-      const sel = $('.js-fondos-dest').value;
-      const j = await apiDrive({ accion: 'fondos', destino: h.v('destino').replace(/\s+/g, ' ').trim(), carpetaNombre: sel });
-      const opciones = ['<option value="">Según el destino cargado</option>'].concat((j.destinos || []).map(d => `<option${d === sel ? ' selected' : ''}>${esc(d)}</option>`));
-      $('.js-fondos-dest').innerHTML = opciones.join('');
-      $('.js-fondos-grid').innerHTML = (j.fotos || []).map(f => `<button type="button" data-id="${esc(f.id)}" title="${esc(f.nombre)}"><img alt="${esc(f.nombre)}" src="data:image/jpeg;base64,${f.miniatura}"></button>`).join('');
-      if (!(j.fotos || []).length) msg.textContent = 'Todavía no hay fotos para este destino en el banco. Elegí otro destino de la lista o subí una foto.';
-      else msg.textContent = j.elegido ? `Fotos de ${j.elegido}${(j.fotos || []).some(f => f.origen === 'general') ? ' y generales' : ''}. Tocá una para usarla.`
-        : 'No hay una carpeta para este destino: te mostramos fotos generales. Tocá una para usarla.';
-    } catch (e) { if (e.message !== 'sesion') msg.textContent = 'No pudimos traer los fondos. Probá de nuevo.'; }
-    finally { btn.disabled = false; btn.textContent = 'Ver fondos'; }
-  }
-  $('.js-fondos-ver').onclick = verFondos;
-  $('.js-fondos-dest').onchange = verFondos;
-  $('.js-fondos-grid').addEventListener('click', async e => {
-    const b = e.target.closest('button'); if (!b) return;
-    document.querySelectorAll('.js-fondos-grid button').forEach(x => x.setAttribute('aria-pressed', x === b));
-    $('.js-fondos-msg').textContent = 'Cargando la foto…';
-    try {
-      const j = await apiDrive({ accion: 'fondo', id: b.dataset.id });
-      usarFondo(await loadImg('data:' + (j.tipo || 'image/jpeg') + ';base64,' + j.datos));
-      $('.js-fondos-msg').textContent = '';
-    } catch (err) { if (err.message !== 'sesion') $('.js-fondos-msg').textContent = 'No pudimos cargar esa foto. Probá con otra.'; }
-  });
   const blobB64 = (c, tipo, q) => new Promise(ok => c.toBlob(b => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.readAsDataURL(b); }, tipo, q));
   $('.js-drive').onclick = async () => {
     const btn = $('.js-drive'); btn.disabled = true; btn.textContent = 'Guardando en Drive…';
@@ -543,7 +505,7 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
       if (e.message !== 'sesion') $('.js-msg').textContent = e.message === 'sin_carpeta' ? 'Tu carpeta de Paquetes vigentes todavía no está configurada. Avisale a Kickstart.' : 'No pudimos guardarlo en Drive. Probá de nuevo; mientras tanto podés descargarlo.';
     } finally { btn.disabled = false; btn.textContent = 'Guardar en Paquetes vigentes (Drive)'; }
   };
-  // 9. Buscar fotos en Unsplash (/api/fotos). Las fotos se cargan desde Unsplash y se muestra el crédito del fotógrafo,
+  // 8. Buscar fotos en Unsplash (/api/fotos). Las fotos se cargan desde Unsplash y se muestra el crédito del fotógrafo,
   // como piden sus reglas; al elegir una se le avisa a Unsplash que se usó.
   async function apiFotos(body) {
     const r = await fetch('/api/fotos', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ slug: s.slug, code: s.code, ...body }) });
@@ -555,7 +517,7 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
   const us = { q: '', pagina: 1, paginas: 0, fotos: [] };
   const usOff = t => { $('.js-us-buscar').disabled = true; $('.js-us-q').disabled = true; $('.js-us-msg').textContent = t; };
   $('.js-unsplash').hidden = false;
-  apiFotos({ accion: 'estado' }).then(j => { if (!j.configurado) usOff('El buscador de Unsplash se está configurando. Mientras tanto usá los fondos sugeridos o subí una foto.'); })
+  apiFotos({ accion: 'estado' }).then(j => { if (!j.configurado) usOff('El buscador de Unsplash se está configurando. Mientras tanto subí una foto.'); })
     .catch(e => { if (e.message !== 'sesion') usOff('El buscador de Unsplash no está disponible en este momento (' + e.message + ').'); });
   const creditoHtml = f => `Foto de <a href="${esc(f.autorUrl)}" target="_blank" rel="noopener">${esc(f.autor)}</a> en <a href="${esc(f.unsplashUrl)}" target="_blank" rel="noopener">Unsplash</a>`;
   async function buscarUnsplash(mas) {
@@ -572,7 +534,7 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
       $('.js-us-mas').hidden = us.pagina >= us.paginas;
       msg.textContent = us.fotos.length ? 'Tocá una foto para usarla de fondo. Si no encontrás lo que buscás, probá en inglés (ej.: "Punta Cana beach").' : 'No encontramos fotos con esa búsqueda. Probá con otras palabras o en inglés.';
     } catch (e) {
-      if (e.message !== 'sesion') msg.textContent = e.message === 'limite' ? 'Llegamos al límite de búsquedas de esta hora. Probá en un rato o usá el Banco de fondos.' : 'No pudimos buscar en Unsplash. Probá de nuevo.';
+      if (e.message !== 'sesion') msg.textContent = e.message === 'limite' ? 'Llegamos al límite de búsquedas de esta hora. Probá en un rato o subí una foto.' : 'No pudimos buscar en Unsplash. Probá de nuevo.';
     } finally { btn.disabled = false; btn.textContent = 'Buscar'; }
   }
   $('.js-us-buscar').onclick = () => buscarUnsplash(false);
