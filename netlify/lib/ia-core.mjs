@@ -49,6 +49,7 @@ export function armarPedido(form, agencia, ajuste, anterior, archivo = null) {
 // Archivo adjunto (imagen o PDF) que manda la agencia: se valida y se pasa a la IA como bloque.
 const TIPOS_ARCHIVO = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'];
 const MAX_ARCHIVO_B64 = 5_500_000;
+const MAX_ADJ_COT = 5;   // adjuntos por cotización (el total entra en MAX_ARCHIVO_B64)
 export function limpiarArchivo(a) {
   if (!a || !a.datos) return { archivo: null };
   const tipo = String(a.tipo || '');
@@ -311,16 +312,23 @@ export async function manejar(body, deps) {
   }
 
   if (accion === 'cotizacion') {
-    // Cotizador: ordena el material del mayorista (texto, imagen o PDF) y escribe los textos de venta. Usa 1 crédito.
-    const entrada = limpiarEntradaFlyer(body);
-    if (entrada.error) return [400, { error: entrada.error }];
+    // Cotizador: ordena el material del mayorista (texto, imágenes o PDF) y escribe los textos de venta. Usa 1 crédito.
+    // Acepta varios adjuntos (ej. captura de vuelos + captura de servicios terrestres); "archivo" suelto sigue funcionando.
+    const crudos = Array.isArray(body.archivos) ? body.archivos.slice(0, MAX_ADJ_COT) : body.archivo ? [body.archivo] : [];
+    const archivos = [];
+    for (const a of crudos) { const x = limpiarArchivo(a); if (x.error) return [400, { error: x.error }]; if (x.archivo) archivos.push(x.archivo); }
+    if (archivos.reduce((s, a) => s + a.datos.length, 0) > MAX_ARCHIVO_B64) return [400, { error: 'archivo_grande' }];
+    const entrada = { texto: String(body.texto || '').trim().slice(0, MAX_FLYER.texto), archivos };
+    if (!entrada.texto && !archivos.length) return [400, { error: 'vacio' }];
     const limite = limiteDe(datos, c, env);
     if ((c.usados || 0) >= limite) return [402, { error: 'sin_creditos', creditos: resumenCreditos(datos, c, env, mes) }];
     let salida, uso;
     try {
-      const bloques = armarPedidoFlyer(entrada);
-      bloques[bloques.length - 1] = { type: 'text', text: 'Armá la cotización con esta información.' + (entrada.archivo ? ' La información principal está en el archivo adjunto.' : '') +
-        (entrada.texto ? `\n\nInformación que cargó la agencia:\n${entrada.texto}` : '') };
+      const n = archivos.length;
+      const bloques = [...archivos.map(bloqueArchivo), { type: 'text', text: 'Armá la cotización con esta información.' +
+        (n === 1 ? ' La información principal está en el archivo adjunto.' : '') +
+        (n > 1 ? ` La información está repartida en ${n} archivos adjuntos (por ejemplo, los vuelos en una captura y los servicios terrestres u hoteles en otra): combinalos en una sola cotización, sin repetir datos.` : '') +
+        (entrada.texto ? `\n\nInformación que cargó la agencia:\n${entrada.texto}` : '') }];
       const r = await ia(bloques, { system: INSTRUCCIONES_COTIZACION, maxTokens: 5000 });
       uso = r.uso;
       try { salida = extraerCotizacion(r.texto); }
@@ -334,7 +342,8 @@ export async function manejar(body, deps) {
     await store.setJSON(`creditos/${slug}/${mes}`, c2);
     await store.setJSON(`cotizador/${mes}/${ahora.getTime()}-${slug}`, {
       fecha: ahora.toISOString(), slug, agencia, texto: entrada.texto.slice(0, 2000),
-      archivo: entrada.archivo ? { tipo: entrada.archivo.tipo, kb: Math.round(entrada.archivo.datos.length * 0.75 / 1024) } : null,
+      archivo: archivos[0] ? { tipo: archivos[0].tipo, kb: Math.round(archivos[0].datos.length * 0.75 / 1024) } : null,
+      archivos: archivos.map(a => ({ tipo: a.tipo, kb: Math.round(a.datos.length * 0.75 / 1024) })),
       salida: { titulo: salida.titulo, dudas: salida.dudas }, modelo: env.ANTHROPIC_MODEL || '', uso: uso || {},
     });
     return [200, { resultado: salida, creditos: resumenCreditos(datos, c2, env, mes) }];

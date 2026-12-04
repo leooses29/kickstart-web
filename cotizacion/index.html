@@ -184,8 +184,38 @@ footer img{height:36px;margin-bottom:6px}
 .compacta .cond{font-size:11px;margin-top:12px;line-height:1.45}
 .compacta footer{padding:14px 16px 10px;font-size:11px}.compacta footer img{height:26px;margin-bottom:4px}
 .compacta .bar{padding-block:7px}.compacta .bar .v{font-size:19px}
-@media print{@page{margin:10mm}.compacta .price .btn{display:none}.compacta .box,.compacta .opt,.compacta .price,.compacta .glance,.compacta .adv{break-inside:avoid}
+@media print{@page{margin:10mm}.compacta .price .btn{display:none}.compacta .opt,.compacta .price,.compacta .glance,.compacta .adv{break-inside:avoid}
   .compacta .panel{margin-top:10px}.compacta .gal{max-height:200px}.compacta .count{display:none}}
+/* Precio según el hotel */
+.hprecio{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0 2px;font-size:12.5px}
+.hprecio b{font-weight:800;font-size:14px}
+.elegir{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;min-height:32px;padding:0 12px;font-size:12.5px;font-weight:700;cursor:pointer}
+.elegido{display:none;background:var(--p);color:var(--on-p);border-radius:999px;padding:2px 10px;font-size:11.5px;font-weight:700}
+.hrow.on{background:var(--pill)}.hrow.on .elegir{display:none}.hrow.on .elegido{display:inline-block}
+.opt .oh{display:block;width:100%;height:84px;object-fit:cover;border-radius:10px;margin:6px 0 2px}
+.compacta .opt .oh{height:64px}
+/* Sin "Quiero avanzar" (tema.ctaSoloFinal): queda solo el WhatsApp del asesor */
+.cta-final .price .btn,.cta-final #bar{display:none!important}
+.cta-final body{padding-bottom:16px}
+.cta-final .price{grid-template-columns:1fr}
+/* Guardar para ver sin internet */
+.bajar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px;font-size:12.5px;color:var(--mute)}
+.bajar span{flex:1 1 100%}
+.bajar button{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;min-height:40px;padding:0 16px;font-size:13px;font-weight:700;cursor:pointer}
+.bajar button:disabled{opacity:.6;cursor:progress}
+.bajar .err{color:var(--ink);font-weight:700}
+.off-h{font-size:18px;margin:18px 0 8px}
+.off-nota a{word-break:break-all}
+@media print{.bajar,.elegir{display:none!important}}
+/* PDF (Guardar PDF / imprimir): títulos de cada pestaña, foto de portada entera, sin huecos */
+@media print{
+  .panel::before{content:attr(data-t);display:block;font-weight:800;font-size:17px;margin:14px 0 6px;break-after:avoid}
+  .box{break-inside:auto}.hrow,.leg,.inc li{break-inside:avoid}
+  .sec h2,.sec .sub{break-after:avoid}#opciones .sub{display:none}
+  .galwrap,.gal{display:block;width:100%;aspect-ratio:auto;max-height:none;overflow:visible}.ph{display:none}.ph:first-child{display:block;width:100%;height:180px}
+  body{zoom:.9}.opt .oh,.compacta .opt .oh{height:52px}.adv,.total{break-before:avoid}
+  .cr,.count{display:none!important}
+}
 @media(prefers-reduced-motion:reduce){.dots button{transition:none}}
 @media print{.nav,.dots,.tabs,.bar,.cta{display:none!important}.panel[hidden]{display:block!important}body{padding:0}}
 </style>
@@ -239,6 +269,7 @@ footer img{height:36px;margin-bottom:6px}
     Object.entries(VARS).forEach(([k, v]) => { if (c[k]) r.setProperty(v, c[k]); });
     const modo = (negro ? tema.coloresNegro : tema.colores) || {};
     document.documentElement.classList.toggle('compacta', tema.compacta === true);
+    document.documentElement.classList.toggle('cta-final', tema.ctaSoloFinal === true);   // sin "Quiero avanzar": solo el WhatsApp del final
     if (+tema.pesoTexto) r.setProperty('--wt', Math.min(500, Math.max(300, +tema.pesoTexto)));
     if (+tema.altoLogo) r.setProperty('--logo-h', Math.min(48, +tema.altoLogo) + 'px');
     if (modo.texto) r.setProperty(negro ? '--kick-n' : '--kick-b', modo.texto); if (modo.suave) r.setProperty('--pill', modo.suave);
@@ -262,13 +293,19 @@ footer img{height:36px;margin-bottom:6px}
     const colorRuta = (t, i) => t === 'salida' ? 'var(--dark)' : t === 'regreso' ? 'var(--p);color:var(--on-p)' : (i % 2 ? 'var(--a);color:var(--on-a)' : 'var(--s);color:var(--on-s)');
     const glance = (d.gancho || ruta.length) ? `<div class="glance">${d.gancho ? `<p>${esc(d.gancho)}</p>` : ''}${ruta.length ? `<ol class="route" style="grid-template-columns:repeat(${ruta.length},minmax(0,1fr))">${ruta.map((p, i) => `<li><div class="dot" style="background:${colorRuta(p.tipo, i)}"><svg viewBox="0 0 24 24" fill="currentColor">${ICO[p.tipo] || ICO.destino}</svg></div><b>${esc(p.nombre)}</b><span>${esc(p.detalle)}</span></li>`).join('')}</ol>` : ''}</div>` : '';
 
+    // precio según el hotel: cada tarifa puede apuntar a un hotel (posición en d.hoteles)
+    const hotelDe = t => t && t.hotel != null && (d.hoteles || [])[t.hotel] ? d.hoteles[t.hotel] : null;
+    const porHotel = tarifas.some(hotelDe);
+    const desde = i => { const ts = tarifas.filter(t => t.hotel === i && t.precio); return ts.length ? ts.reduce((a, b) => b.precio < a.precio ? b : a) : null; };
     const hoteles = (d.hoteles || []).map((h, i) => {
       const f = h.foto && url(h.foto.url);
+      const dh = porHotel ? desde(i) : null;
       const mapa = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([h.nombre, h.zona].filter(Boolean).join(' '));
-      return `<div class="hrow${f ? '' : ' sin'}">${f ? `<figure><img src="${esc(f)}" alt="${esc(h.nombre)}" loading="lazy" style="object-position:${+h.foto.x || 50}% ${+h.foto.y || 50}%"></figure>` : ''}<div>
+      return `<div class="hrow${f ? '' : ' sin'}" data-h="${i}">${f ? `<figure><img src="${esc(f)}" alt="${esc(h.nombre)}" loading="lazy" style="object-position:${+h.foto.x || 50}% ${+h.foto.y || 50}%"></figure>` : ''}<div>
         ${h.noches || h.fechas ? `<span class="nights" style="${i % 2 ? 'background:var(--a);color:var(--on-a)' : 'background:var(--s);color:var(--on-s)'}">${[h.noches && h.noches + ' noches', h.fechas].filter(Boolean).map(esc).join(' · ')}</span>` : ''}
         <h3>${esc(h.nombre)}</h3>${h.zona || h.regimen ? `<div class="where">${[h.zona, h.regimen].filter(Boolean).map(esc).join(' · ')}</div>` : ''}
         ${h.descripcion ? `<p>${esc(h.descripcion)}</p>` : ''}
+        ${dh ? `<div class="hprecio"><span>Desde <b>${fmt(dh.precio, dh.moneda)}</b> ${esc(dh.base || 'por persona')}</span><button type="button" class="elegir" data-elegir="${i}">Elegir este hotel</button><span class="elegido">Elegido</span></div>` : ''}
         <div class="links">${url(h.web) ? `<a href="${esc(url(h.web))}" target="_blank" rel="noopener">Ver hotel ↗</a>` : ''}<a href="${esc(mapa)}" target="_blank" rel="noopener">Mapa ↗</a></div></div></div>`;
     }).join('');
     const vuelos = (d.vuelos || []).map(v => `<div class="leg"><div class="lh"><b>${esc(v.titulo)}</b>${v.aerolinea ? `<span class="air">${esc(v.aerolinea)}</span>` : ''}</div>
@@ -279,13 +316,16 @@ footer img{height:36px;margin-bottom:6px}
     const tabs = [hoteles && ['Hoteles', `<div class="box">${hoteles}</div>`], vuelos && ['Vuelos', `<div class="box">${vuelos}</div>`],
       (inc || avi) && ['Qué incluye', `<div class="box">${inc ? `<ul class="inc">${inc}</ul>` : ''}${avi ? `<ul class="inc warn">${avi}</ul>` : ''}</div>`]].filter(Boolean);
     const tabsHtml = tabs.length ? `<div class="tabs" role="tablist">${tabs.map((t, i) => `<button role="tab" id="b${i}" aria-controls="t${i}" aria-selected="${i === 0}">${t[0]}</button>`).join('')}</div>` +
-      tabs.map((t, i) => `<div class="panel" id="t${i}" role="tabpanel" aria-labelledby="b${i}"${i ? ' hidden' : ''}>${t[1]}</div>`).join('') : '';
+      tabs.map((t, i) => `<div class="panel" id="t${i}" role="tabpanel" aria-labelledby="b${i}" data-t="${t[0]}"${i ? ' hidden' : ''}>${t[1]}</div>`).join('') : '';
 
     // ahorro entre la tarifa más cara y cada una de las otras (misma moneda)
     const max = Math.max(...tarifas.filter(t => t.precio).map(t => t.precio), 0), pax = d.pasajeros || 1;
-    const opts = tarifas.length > 1 ? `<section class="sec"><h2>¿Cuál ${plural ? 'prefieren' : 'preferís'}?</h2><p class="sub">${plural ? 'Toquen' : 'Tocá'} una opción y el precio se actualiza.</p><div class="opts" role="radiogroup">${tarifas.map((t, i) => {
-      const ah = t.precio && max > t.precio && tarifas.every(x => x.moneda === t.moneda) ? (max - t.precio) * pax : 0;
-      return `<label class="opt${i ? '' : ' on'}"><input type="radio" name="t" value="${i}"${i ? '' : ' checked'}>${t.etiqueta ? `<span class="badge">${esc(t.etiqueta)}</span>` : ''}<b>${esc(t.nombre)}</b>${t.detalle ? `<span class="d">${esc(t.detalle)}</span>` : ''}${t.precio ? `<div class="pr">${fmt(t.precio, t.moneda)}<small>${esc(t.base || 'por persona')}</small></div>` : ''}${ah ? `<span class="save">${plural ? 'Ahorran' : 'Ahorrás'} ${fmt(ah, t.moneda)}${pax > 1 ? ' entre ' + (pax === 2 ? 'los dos' : 'todos') : ''}</span>` : ''}</label>`;
+    const opts = tarifas.length > 1 ? `<section class="sec" id="opciones"><h2>${porHotel ? `¿Qué hotel ${plural ? 'prefieren' : 'preferís'}?` : `¿Cuál ${plural ? 'prefieren' : 'preferís'}?`}</h2><p class="sub">${plural ? 'Toquen' : 'Tocá'} una opción y el precio se actualiza.</p><div class="opts${porHotel ? ' xh' : ''}" role="radiogroup">${tarifas.map((t, i) => {
+      // con precio por hotel no se muestra "ahorran": comparar hoteles distintos no es un ahorro
+      const ah = !porHotel && t.precio && max > t.precio && tarifas.every(x => x.moneda === t.moneda) ? (max - t.precio) * pax : 0;
+      const ht = hotelDe(t), hf = ht && ht.foto && url(ht.foto.url);
+      const cab = ht ? `${hf ? `<img class="oh" src="${esc(hf)}" alt="" loading="lazy">` : ''}<b>${esc(ht.nombre)}</b>${t.nombre && t.nombre !== ht.nombre ? `<span class="d">${esc(t.nombre)}</span>` : ''}` : `<b>${esc(t.nombre)}</b>`;
+      return `<label class="opt${i ? '' : ' on'}"><input type="radio" name="t" value="${i}"${i ? '' : ' checked'}>${t.etiqueta ? `<span class="badge">${esc(t.etiqueta)}</span>` : ''}${cab}${t.detalle ? `<span class="d">${esc(t.detalle)}</span>` : ''}${t.precio ? `<div class="pr">${fmt(t.precio, t.moneda)}<small>${esc(t.base || 'por persona')}</small></div>` : ''}${ah ? `<span class="save">${plural ? 'Ahorran' : 'Ahorrás'} ${fmt(ah, t.moneda)}${pax > 1 ? ' entre ' + (pax === 2 ? 'los dos' : 'todos') : ''}</span>` : ''}</label>`;
     }).join('')}</div>${pax > 1 ? '<div class="total"><span>Total para ' + pax + ' pasajeros</span><strong id="tot"></strong></div>' : ''}</section>` : '';
 
     const as = d.asesor || {};
@@ -297,7 +337,8 @@ footer img{height:36px;margin-bottom:6px}
 
     $('#app').innerHTML = `${gal}<section class="intro">${d.pasajero ? `<p class="for"><b>${esc(d.pasajero)}</b>, este viaje lo armamos para ${ust}</p>` : ''}<h1>${titulo}</h1>${d.frase ? `<p class="tag1">${esc(d.frase)}</p>` : ''}${chips ? `<div class="chips">${chips}</div>` : ''}</section>
       ${tarifas.length ? `<div class="price"><div><div class="lab" id="lab"></div><div class="big" id="pp"></div><div class="per" id="per"></div>${vig ? '<span class="timer" id="timer"></span>' : ''}</div><a class="btn wa js-wa" href="#" target="_blank" rel="noopener">${WA}Quiero avanzar</a></div>` : ''}
-      ${glance}${tabsHtml}${opts}${adv}${cond ? `<p class="cond"><b>Condiciones.</b> ${cond}</p>` : ''}`;
+      ${glance}${tabsHtml}${opts}${adv}${cond ? `<p class="cond"><b>Condiciones.</b> ${cond}</p>` : ''}
+      <div class="bajar"><span>¿${plural ? 'La quieren' : 'La querés'} tener a mano sin internet?</span><button type="button" class="js-pdf">Guardar PDF</button><button type="button" class="js-html">Descargar archivo</button></div>`;
     $('#pie').innerHTML = `${tema.icono ? `<img src="${base + esc(tema.icono)}" alt="">` : ''}<div>${[tema.legales, tema.instagram && '@' + tema.instagram].filter(Boolean).map(esc).join(' · ')}</div>`;
     $('#bar').hidden = !tarifas.length;
     if (tarifas.length) $('#bar').innerHTML = `<div class="wrap"><div><span id="bl"></span><div class="v" id="pp2"></div></div><a class="btn wa js-wa" href="#" target="_blank" rel="noopener">${WA}Quiero avanzar</a></div>`;
@@ -306,15 +347,26 @@ footer img{height:36px;margin-bottom:6px}
     const set = i => {
       const t = tarifas[i] || {};
       if (tarifas.length) {
-        $('#lab').textContent = 'Precio ' + (t.base || 'por persona'); $('#pp').textContent = t.precio ? fmt(t.precio, t.moneda) : 'Consultar';
+        const ht = hotelDe(t);
+        $('#lab').textContent = 'Precio ' + (t.base || 'por persona') + (ht ? ' · ' + ht.nombre : ''); $('#pp').textContent = t.precio ? fmt(t.precio, t.moneda) : 'Consultar';
         $('#pp2').textContent = $('#pp').textContent; $('#bl').textContent = t.base || 'por persona';
         $('#per').textContent = t.precio && d.noches ? `Son unos ${fmt(t.precio / d.noches, t.moneda)} por noche por persona${d.conVuelos ? ', con vuelos incluidos' : ''}.` : '';
         if ($('#tot')) $('#tot').textContent = t.precio ? fmt(t.precio * pax, t.moneda) : '';
       }
-      const msg = `¡Hola${as.nombre ? ' ' + as.nombre : ''}! ${plural ? 'Vimos' : 'Vi'} la propuesta de ${d.titulo || 'viaje'}${d.fechasTexto ? ' (' + d.fechasTexto + ')' : ''}${t.nombre && tarifas.length > 1 ? ' con la opción "' + t.nombre + '"' : ''}${t.precio ? ' (' + fmt(t.precio, t.moneda) + ' ' + (t.base || 'por persona') + ')' : ''} y ${plural ? 'queremos' : 'quiero'} avanzar.`;
+      const msg = `¡Hola${as.nombre ? ' ' + as.nombre : ''}! ${plural ? 'Vimos' : 'Vi'} la propuesta de ${d.titulo || 'viaje'}${d.fechasTexto ? ' (' + d.fechasTexto + ')' : ''}${tarifas.length > 1 && (hotelDe(t) || t.nombre) ? ' con la opción "' + [hotelDe(t) && hotelDe(t).nombre, t.nombre].filter(Boolean).filter((x, k, a) => a.indexOf(x) === k).join(' · ') + '"' : ''}${t.precio ? ' (' + fmt(t.precio, t.moneda) + ' ' + (t.base || 'por persona') + ')' : ''} y ${plural ? 'queremos' : 'quiero'} avanzar.`;
       $$('.js-wa').forEach(a => { a.href = 'https://wa.me/' + (as.whatsapp || '') + '?text=' + encodeURIComponent(msg); });
-      $$('.opt').forEach((l, j) => l.classList.toggle('on', j === i));
+      $$('.opt').forEach((l, j) => { l.classList.toggle('on', j === i); const r = l.querySelector('input'); if (r) r.checked = j === i; });
+      $$('.hrow[data-h]').forEach(r => r.classList.toggle('on', porHotel && +r.dataset.h === t.hotel));
     };
+    // "Elegir este hotel" en la pestaña Hoteles → la opción más barata de ese hotel
+    $$('[data-elegir]').forEach(b => b.addEventListener('click', () => {
+      const h = +b.dataset.elegir, dh = desde(h), i = dh ? tarifas.indexOf(dh) : tarifas.findIndex(t => t.hotel === h);
+      if (i < 0) return; set(i); ev('tarifa', ((hotelDe(tarifas[i]) || {}).nombre || '') + ' ' + (tarifas[i].nombre || ''));
+      const o = $('#opciones'); if (o) o.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    }));
+    // ver sin internet: PDF (imprimir) o un archivo HTML con las fotos adentro
+    $('.js-pdf').addEventListener('click', () => { ev('descarga', 'pdf'); window.print(); });
+    $('.js-html').addEventListener('click', () => descargarHTML(d));
     $$('.opt input').forEach(x => x.addEventListener('change', () => { set(+x.value); ev('tarifa', (tarifas[+x.value] || {}).nombre || ''); }));
     $$('.js-wa').forEach(a => a.addEventListener('click', () => ev('whatsapp', '', true)));
     set(0);
@@ -341,6 +393,44 @@ footer img{height:36px;margin-bottom:6px}
     }
     if (d.titulo) document.title = (d.pasajero ? d.pasajero + ': ' : '') + d.titulo + ' · ' + nombreAg;
   }
+
+  // Copia de la propuesta para abrir sin internet: la página tal como se ve, sin scripts, con las pestañas una debajo de otra
+  // y las fotos y logos adentro del archivo (data URI). Los botones de WhatsApp y mapas siguen necesitando conexión.
+  async function descargarHTML(d) {
+    const btn = $('.js-html'), txt = btn.textContent; btn.disabled = true; btn.textContent = 'Preparando…';
+    try {
+      const doc = document.documentElement.cloneNode(true);
+      doc.querySelectorAll('script,#demo,#bar,.nav,.dots,.count,.bajar,.nota-demo,.elegir,link[rel=preconnect]').forEach(x => x.remove());
+      const tabs = doc.querySelector('.tabs');
+      if (tabs) {
+        doc.querySelectorAll('[role=tabpanel]').forEach(pn => { pn.removeAttribute('hidden'); const b = tabs.querySelector('#' + pn.getAttribute('aria-labelledby')); if (b) pn.insertAdjacentHTML('afterbegin', `<h2 class="off-h">${esc(b.textContent)}</h2>`); });
+        tabs.remove();
+      }
+      doc.querySelectorAll('.opt input').forEach(x => x.remove());
+      doc.querySelectorAll('#opciones .sub').forEach(x => { x.textContent = 'Todas las opciones con su precio. La marcada es la que estaban mirando.'; });
+      doc.querySelectorAll('.gal').forEach(g => { g.scrollLeft = 0; });
+      await Promise.all([...doc.querySelectorAll('img')].map(async im => {
+        const src = im.getAttribute('src'); if (!src || src.startsWith('data:')) return;
+        try {
+          const r = await fetch(new URL(src, location.href).href, { mode: 'cors' }); if (!r.ok) return;
+          const b = await r.blob();
+          im.setAttribute('src', await new Promise((ok, mal) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = mal; fr.readAsDataURL(b); }));
+          im.removeAttribute('loading');
+        } catch (e) {}
+      }));
+      const hoy = new Date().toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' });
+      const link = !preview && id ? location.href.split('?')[0] : '';
+      const app = doc.querySelector('#app');
+      if (app) app.insertAdjacentHTML('beforeend', `<p class="cond off-nota">Copia guardada el ${esc(hoy)} para ver sin internet. Precios y disponibilidad sujetos a la vigencia de la propuesta.${link ? ` Versión actualizada: <a href="${esc(link)}">${esc(link)}</a>` : ''}</p>`);
+      const html = '<!DOCTYPE html>\n' + doc.outerHTML;
+      const nombre = ('Propuesta ' + (d.titulo || 'de viaje') + (d.pasajero ? ' - ' + d.pasajero : '')).replace(/&/g, 'y').replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 80) + '.html';
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = nombre;
+      document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+      ev('descarga', 'html');
+    } catch (e) { alertaBajar('No pudimos preparar el archivo. Probá con "Guardar PDF".'); }
+    finally { btn.disabled = false; btn.textContent = txt; }
+  }
+  const alertaBajar = t => { const b = $('.bajar'); if (b && !b.querySelector('.err')) b.insertAdjacentHTML('beforeend', `<span class="err">${esc(t)}</span>`); };
 
   const temas = {};
   const tema = slug => temas[slug] || (temas[slug] = fetch('/portal/cotizador/' + encodeURIComponent(slug) + '/tema.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).catch(() => ({})));

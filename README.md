@@ -107,9 +107,18 @@ Variables de entorno en Netlify (Site configuration → Environment variables):
 
 ## Portal de agencias — Cotizador
 
-- Página del agente: `/portal/cotizador.html`. El agente pega lo que mandó el mayorista (texto, imagen o PDF), la IA arma la
+- Página del agente: `/portal/cotizador.html`. El agente pega lo que mandó el mayorista (texto, capturas o PDF), la IA arma la
   cotización (acción `cotizacion` de `/api/ia`, usa 1 crédito; instrucciones en `netlify/lib/instrucciones-cotizacion.mjs`),
   la revisa en el formulario con vista previa y la guarda: queda un link `kickstartmarketing.com.ar/c/<id>` para mandar por WhatsApp.
+- Adjuntos: hasta 5 por cotización (capturas pegadas con Ctrl+V / Cmd+V, arrastradas o elegidas; o PDF de hasta 4 MB), por ejemplo
+  una captura de los vuelos y otra de los servicios terrestres. Las imágenes se achican a 2000 px; se mandan en `archivos` y la IA
+  las combina en una sola cotización (sigue aceptando `archivo` suelto). Total de todos los adjuntos: hasta 5,5 MB en base64.
+- Precio según el hotel: cada opción de precio (tarifa) puede apuntar a un hotel (`hotel` = posición en `hoteles`; hasta 10 hoteles y
+  12 tarifas). El pasajero ve "Desde USD X" y "Elegir este hotel" en cada hotel, y las opciones con la foto del hotel; el hotel elegido
+  queda marcado. La IA arma una tarifa por hotel cuando el mayorista cotiza el mismo paquete con distintos hoteles.
+- Ver sin internet: al pie de la propuesta, "Guardar PDF" (imprimir) y "Descargar archivo" (un .html sin scripts, con fotos y logos
+  adentro y las pestañas una debajo de otra). Cuenta como evento `descarga` en el seguimiento.
+- `"ctaSoloFinal": true` en el tema.json saca los botones "Quiero avanzar" (bloque de precio y barra fija): queda solo el WhatsApp del asesor.
 - Página del pasajero: `cotizacion/index.html`, servida en `/c/<id>` por `netlify/functions/cot-pagina.mjs` (que además completa
   el título y la foto para la vista previa del link en WhatsApp). Toma los datos de `/api/cot` (acción `ver`).
 - Funciones: `netlify/functions/cotizaciones.mjs` (`/api/cot`), lógica en `netlify/lib/cotizador-core.mjs`. Acciones de la agencia:

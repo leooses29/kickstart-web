@@ -27,7 +27,7 @@ const hora = h => /^\d{1,2}:\d{2}$/.test(String(h || '').trim()) ? String(h).tri
 export function limpiarCotizacion(d = {}) {
   const tipoRuta = t => ['salida', 'destino', 'regreso'].includes(t) ? t : 'destino';
   const moneda = m => { const x = S(m, 3).toUpperCase(); return ['USD', 'ARS', 'EUR'].includes(x) ? x : 'USD'; };
-  return {
+  const c = {
     pasajero: S(d.pasajero, 60),
     pasajeros: N(d.pasajeros, 1, 60),
     titulo: S(d.titulo, 50),
@@ -39,7 +39,7 @@ export function limpiarCotizacion(d = {}) {
     destinos: L(d.destinos, 6).map(x => ({ nombre: S(x && x.nombre, 40), pais: S(x && x.pais, 40), noches: N(x && x.noches, 0, 120), busquedaFoto: S(x && x.busquedaFoto, 60) })).filter(x => x.nombre),
     fotos: L(d.fotos, 12).map(foto).filter(Boolean),
     ruta: L(d.ruta, 6).map(x => ({ nombre: S(x && x.nombre, 30), detalle: S(x && x.detalle, 24), tipo: tipoRuta(x && x.tipo) })).filter(x => x.nombre),
-    hoteles: L(d.hoteles, 6).map(x => ({
+    hoteles: L(d.hoteles, 10).map(x => ({
       nombre: S(x && x.nombre, 70), zona: S(x && x.zona, 70), noches: N(x && x.noches, 0, 120), fechas: S(x && x.fechas, 40),
       regimen: S(x && x.regimen, 40), descripcion: S(x && x.descripcion, 200), web: urlOk(x && x.web), foto: foto(x && x.foto),
     })).filter(x => x.nombre),
@@ -50,7 +50,8 @@ export function limpiarCotizacion(d = {}) {
     })).filter(x => x.titulo || x.tramos.length),
     incluye: L(d.incluye, 14).map(x => S(x, 120)).filter(Boolean),
     avisos: L(d.avisos, 8).map(x => S(x, 220)).filter(Boolean),
-    tarifas: L(d.tarifas, 4).map(x => ({ etiqueta: S(x && x.etiqueta, 24), nombre: S(x && x.nombre, 50), detalle: S(x && x.detalle, 140), precio: N(x && x.precio, 0, 1e8), moneda: moneda(x && x.moneda), base: S(x && x.base, 50) }))
+    tarifas: L(d.tarifas, 12).map(x => ({ etiqueta: S(x && x.etiqueta, 24), nombre: S(x && x.nombre, 50), detalle: S(x && x.detalle, 140), precio: N(x && x.precio, 0, 1e8), moneda: moneda(x && x.moneda), base: S(x && x.base, 50),
+      hotel: x && x.hotel !== null && x.hotel !== '' && x.hotel !== undefined ? N(x.hotel, 0, 9) : null }))
       .filter(x => x.nombre || x.precio),
     condiciones: T(d.condiciones, 600),
     dudas: L(d.dudas, 8).map(x => S(x, 240)).filter(Boolean),
@@ -58,6 +59,9 @@ export function limpiarCotizacion(d = {}) {
     vigencia: /^\d{4}-\d{2}-\d{2}$/.test(String(d.vigencia || '')) ? d.vigencia : '',
     fondo: d.fondo === 'negro' ? 'negro' : 'blanco',
   };
+  // "hotel" de cada tarifa = posición en la lista de hoteles (precio según el hotel); si no existe, queda sin hotel
+  c.tarifas.forEach(t => { if (t.hotel != null && !(t.hotel < c.hoteles.length)) t.hotel = null; });
+  return c;
 }
 
 // Respuesta de la IA → cotización (tolera texto alrededor del JSON y comentarios // sueltos)
@@ -84,7 +88,7 @@ function resumenSeg(seg) {
   if (!seg) return { estado: 'sin_abrir', aperturas: 0 };
   const estado = seg.whatsapp ? 'whatsapp' : seg.lecturas ? 'leida' : seg.aperturas ? 'abierta' : 'sin_abrir';
   return { estado, aperturas: seg.aperturas || 0, lecturas: seg.lecturas || 0, primera: seg.primera || '', ultima: seg.ultima || '', segundos: seg.segundos || 0,
-    pestanas: seg.pestanas || {}, tarifa: seg.tarifa || '', whatsapp: seg.whatsapp || 0 };
+    pestanas: seg.pestanas || {}, tarifa: seg.tarifa || '', whatsapp: seg.whatsapp || 0, descargas: seg.descargas || 0 };
 }
 
 const MAX_DATOS = 90_000, MAX_FOTO_B64 = 1_600_000;
@@ -113,6 +117,7 @@ export async function manejarCot(body, deps) {
     else if (tipo === 'pestana') { const p = S(body.valor, 20); if (p) { seg.pestanas = seg.pestanas || {}; if (Object.keys(seg.pestanas).length < 8 || seg.pestanas[p]) seg.pestanas[p] = (seg.pestanas[p] || 0) + 1; } }
     else if (tipo === 'tarifa') seg.tarifa = S(body.valor, 50);
     else if (tipo === 'whatsapp') { seg.whatsapp = (seg.whatsapp || 0) + 1; seg.ultima = t; }
+    else if (tipo === 'descarga') { seg.descargas = (seg.descargas || 0) + 1; seg.ultima = t; }
     else return [400, { error: 'tipo' }];
     await store.setJSON(k, seg);
     return [200, { ok: true }];

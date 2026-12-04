@@ -4,6 +4,7 @@
   "pesoTexto": 400,
   "altoLogo": 30,
   "compacta": true,
+  "ctaSoloFinal": true,
   "colores": {
     "principal": "#FFD000",
     "sobrePrincipal": "#0A0A0A",

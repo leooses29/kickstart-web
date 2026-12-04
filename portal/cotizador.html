@@ -102,6 +102,14 @@ textarea{resize:vertical;}
 .top-acc{display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px;}
 @media (max-width:1100px){ .ct-grid{grid-template-columns:1fr;} .prev-col{position:static;} .phone{height:640px; max-width:420px; margin:0 auto;} }
 @media (max-width:700px){ .g3,.g4{grid-template-columns:1fr 1fr;} .portal-main{padding:28px 16px;} .us-grid{grid-template-columns:repeat(3,1fr);} .cot{grid-template-columns:1fr;} .cot .acc{justify-content:flex-start;} }
+  .adj-lista{display:flex;flex-wrap:wrap;gap:8px}
+  .adj-lista:empty{display:none}
+  .adj{position:relative;width:92px;border:1px solid rgba(255,255,255,.14);border-radius:12px;overflow:hidden;background:rgba(255,255,255,.04);font-size:11px;color:var(--muted)}
+  .adj img{display:block;width:100%;height:64px;object-fit:cover;object-position:top}
+  .adj .pdf{height:64px;display:grid;place-items:center;font-weight:700;color:var(--white);font-size:13px}
+  .adj span{display:block;padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .adj button{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.75);color:#fff;font-size:15px;line-height:1;cursor:pointer}
+  .ia-box.soltar{outline:2px dashed var(--yellow);outline-offset:4px}
 </style>
 </head>
 <body>
@@ -144,12 +152,13 @@ textarea{resize:vertical;}
 
         <div class="ia-box js-ia">
           <div class="sec-t">1 · Pegá la info del mayorista</div>
-          <div class="hint" style="color:var(--muted); font-size:13px;">Texto, foto del presupuesto o PDF del operador. La IA ordena vuelos, hoteles, qué incluye y precios, y escribe los textos de venta. Después revisás todo abajo.</div>
+          <div class="hint" style="color:var(--muted); font-size:13px;">Texto, capturas o PDF del operador. Podés <b style="color:var(--white); font-weight:500;">pegar capturas con Ctrl+V</b> (Cmd+V en Mac) o arrastrarlas acá: por ejemplo, una de los vuelos y otra de los servicios terrestres. La IA junta todo, ordena vuelos, hoteles, qué incluye y precios, y escribe los textos de venta. Después revisás todo abajo.</div>
           <textarea class="js-ia-texto" maxlength="8000" placeholder="Ej: Punta Cana y Miami. Salida 6 de mayo, regreso 21 de mayo. Aéreo con Copa… 6 noches Iberostar Selection Bávaro… Precio por persona base doble USD 3.389…"></textarea>
+          <div class="adj-lista js-ia-nombre" aria-live="polite"></div>
           <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:13px; color:var(--muted);">
-            <button type="button" class="mini js-ia-subir">Adjuntar imagen o PDF</button>
-            <span class="js-ia-nombre"></span>
-            <input type="file" class="js-ia-file" accept="image/*,application/pdf" hidden>
+            <button type="button" class="mini js-ia-subir">Adjuntar capturas o PDF</button>
+            <span class="js-ia-cuenta">Hasta 5 archivos.</span>
+            <input type="file" class="js-ia-file" accept="image/*,application/pdf" multiple hidden>
           </div>
           <div class="aviso err js-ia-err" role="alert" hidden></div>
           <button type="button" class="btn btn-primary sm js-ia-go" style="justify-content:center;">Armar la cotización con IA · 1 crédito</button>
@@ -206,7 +215,7 @@ textarea{resize:vertical;}
           <div><label for="f-avi">A tener en cuenta (uno por línea)</label><textarea id="f-avi" class="js-lineas" data-p="avisos" rows="3"></textarea></div>
         </div>
 
-        <div class="sec"><div class="sec-t">9 · Tarifas <button type="button" class="mini js-add" data-add="tarifas">+ Opción</button></div><div class="js-tarifas" style="display:flex; flex-direction:column; gap:10px;"></div>
+        <div class="sec"><div class="sec-t">9 · Tarifas <button type="button" class="mini js-add" data-add="tarifas">+ Opción</button></div><div class="hint" style="color:var(--muted); font-size:12.5px; margin:-4px 0 8px;">Si el precio cambia según el hotel, armá una opción por hotel y elegilo en "Hotel de esta opción": el pasajero toca el hotel y ve su precio.</div><div class="js-tarifas" style="display:flex; flex-direction:column; gap:10px;"></div>
           <div class="hint">Con 2 o más opciones, el pasajero elige y el precio se actualiza. La etiqueta ayuda a decidir ("Mejor precio", "Más flexibilidad").</div></div>
 
         <div class="sec">
@@ -345,7 +354,7 @@ textarea{resize:vertical;}
     if (id) {
       try { const r = await cot({ accion: 'leer', id }); d = Object.assign(vacia(), r.datos); idActual = id; mostrarLink(); }
       catch (e) { if (e.message !== 'sesion') estado('No pudimos abrir esa cotización.'); return; }
-    } else { d = vacia(); idActual = null; $('.js-ia-texto').value = ''; adjunto = null; $('.js-ia-nombre').innerHTML = ''; }
+    } else { d = vacia(); idActual = null; $('.js-ia-texto').value = ''; adjuntos = []; pintarAdjuntos(); iaErr(''); }
     $('#asesores-l').innerHTML = asesoras().filter(x => x.k !== '_sin').map(x => `<option value="${esc(x.n)}">`).join('');
     if (!id && filtro && filtro !== '_sin') { const a = asesoras().find(x => x.k === filtro); if (a) d.asesor.nombre = a.n; }
     $('.js-editando').textContent = idActual ? 'Editando una cotización ya enviada' : 'Nueva cotización';
@@ -373,7 +382,7 @@ textarea{resize:vertical;}
     if (el.dataset.p === 'asesor.whatsapp') recordar('whatsapp', el.value.replace(/[^\d]/g, ''));
     vista();
   });
-  $('.js-form').addEventListener('change', e => { const el = e.target.closest('[data-p]'); if (el) { poner(el.dataset.p, valor(el)); vista(); } });
+  $('.js-form').addEventListener('change', e => { const el = e.target.closest('[data-p]'); if (el) { poner(el.dataset.p, valor(el)); if (/^hoteles\.\d+\.nombre$/.test(el.dataset.p)) pintar('tarifas'); vista(); } });
 
   // listas (recorrido, hoteles, vuelos, tarifas)
   const inp = (p, label, extra = '') => `<div><label>${label}</label><input data-p="${p}" ${extra}></div>`;
@@ -394,18 +403,23 @@ textarea{resize:vertical;}
       ${inp(`vuelos.${i}.nota`, 'Nota', 'maxlength="160" placeholder="Ej: incluye valija en bodega"')}</div>`).join('') || '<div class="hint">Sin vuelos.</div>',
     tarifas: () => d.tarifas.map((t, i) => `<div class="item"><div class="item-h">Opción ${i + 1}${quitar('tarifas', i)}</div>
       <div class="g2">${inp(`tarifas.${i}.nombre`, 'Nombre', 'maxlength="50" placeholder="Tarifa reembolsable"')}${inp(`tarifas.${i}.etiqueta`, 'Etiqueta', 'maxlength="24" placeholder="Mejor precio"')}</div>
-      ${inp(`tarifas.${i}.detalle`, 'Detalle', 'maxlength="140"')}
+      <div class="g2">${inp(`tarifas.${i}.detalle`, 'Detalle', 'maxlength="140"')}<div><label>Hotel de esta opción</label><select data-p="tarifas.${i}.hotel" data-t="num"><option value="">Ninguno en particular</option>${d.hoteles.map((h, j) => `<option value="${j}">${esc(h.nombre || 'Hotel ' + (j + 1))}</option>`).join('')}</select></div></div>
       <div class="g3">${inp(`tarifas.${i}.precio`, 'Precio', 'data-t="num" type="number" min="0" step="1"')}<div><label>Moneda</label><select data-p="tarifas.${i}.moneda"><option>USD</option><option>ARS</option><option>EUR</option></select></div>${inp(`tarifas.${i}.base`, 'Base', 'maxlength="50" placeholder="por persona en base doble"')}</div></div>`).join('') || '<div class="hint">Sin tarifas: el pasajero no ve precio.</div>',
   };
   function pintar(lista) { const el = $('.js-' + lista); el.innerHTML = PINTA[lista](); cargarCampos(el); }
   const NUEVO = { ruta: () => ({ nombre: '', detalle: '', tipo: 'destino' }), hoteles: () => ({ nombre: '', zona: '', noches: null, fechas: '', regimen: '', descripcion: '', web: '', foto: null }),
     vuelos: () => ({ titulo: '', aerolinea: '', nota: '', tramos: [{ sale: '', origen: '', llega: '', destino: '', llegaOtroDia: false }] }),
     tarifas: () => ({ etiqueta: '', nombre: '', detalle: '', precio: null, moneda: (d.tarifas[0] || {}).moneda || 'USD', base: (d.tarifas[0] || {}).base || 'por persona' }) };
-  const LIM = { ruta: 6, hoteles: 6, vuelos: 8, tarifas: 4 };
-  $$('.js-add').forEach(b => b.onclick = () => { const l = b.dataset.add; if (d[l].length >= LIM[l]) return; d[l].push(NUEVO[l]()); pintar(l); vista(); });
+  const LIM = { ruta: 6, hoteles: 10, vuelos: 8, tarifas: 12 };
+  $$('.js-add').forEach(b => b.onclick = () => { const l = b.dataset.add; if (d[l].length >= LIM[l]) return; d[l].push(NUEVO[l]()); pintar(l); if (l === 'hoteles') pintar('tarifas'); vista(); });
   $('.js-form').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.quitar) { const ks = b.dataset.quitar.split('.'), i = +ks.pop(); leer(ks.join('.')).splice(i, 1); pintar(ks[0]); vista(); }
+    if (b.dataset.quitar) {
+      const ks = b.dataset.quitar.split('.'), i = +ks.pop(); leer(ks.join('.')).splice(i, 1);
+      // al quitar un hotel, las opciones de precio que apuntaban a él quedan sin hotel y las demás se corren
+      if (ks.join('.') === 'hoteles') { d.tarifas.forEach(t => { if (t.hotel === i) t.hotel = null; else if (t.hotel > i) t.hotel--; }); pintar('tarifas'); }
+      pintar(ks[0]); vista();
+    }
     if (b.dataset.addTramo != null) { const v = d.vuelos[+b.dataset.addTramo]; if (v.tramos.length < 4) v.tramos.push({ sale: '', origen: '', llega: '', destino: '', llegaOtroDia: false }); pintar('vuelos'); vista(); }
     if (b.dataset.hfotoQuitar != null) { d.hoteles[+b.dataset.hfotoQuitar].foto = null; pintar('hoteles'); vista(); }
     if (b.dataset.hfotoSubir != null) { destinoFoto = { hotel: +b.dataset.hfotoSubir }; $('.js-file-foto').multiple = false; $('.js-file-foto').click(); }
@@ -469,30 +483,57 @@ textarea{resize:vertical;}
   };
 
   // ---------- IA ----------
-  let adjunto = null;
+  let adjuntos = [];   // { tipo, datos, nombre } · varias capturas o PDF (vuelos, servicios terrestres, hotel…)
+  const MAX_ADJ = 5, MAX_B64 = 5_300_000;
   const iaErr = t => { $('.js-ia-err').textContent = t || ''; $('.js-ia-err').hidden = !t; };
   const leerB64 = f => new Promise((ok, mal) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.onerror = mal; fr.readAsDataURL(f); });
+  // capturas: hasta 2000 px de lado para que la letra chica de vuelos y tarifas se siga leyendo
+  const achicarCaptura = f => new Promise((ok, mal) => { const im = new Image(); im.onload = () => { const k = Math.min(1, 2000 / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(im.src); ok(c.toDataURL('image/jpeg', 0.85).split(',')[1]); }; im.onerror = mal; im.src = URL.createObjectURL(f); });
+  function pintarAdjuntos() {
+    $('.js-ia-nombre').innerHTML = adjuntos.map((a, i) => `<div class="adj">${a.tipo === 'application/pdf' ? '<div class="pdf">PDF</div>' : `<img src="data:image/jpeg;base64,${a.datos}" alt="">`}<span title="${esc(a.nombre)}">${esc(a.nombre)}</span><button type="button" data-adj-quitar="${i}" aria-label="Quitar ${esc(a.nombre)}">×</button></div>`).join('');
+    $('.js-ia-cuenta').textContent = adjuntos.length ? `${adjuntos.length} de ${MAX_ADJ} archivos.` : 'Hasta 5 archivos.';
+    $('.js-ia-nombre').querySelectorAll('[data-adj-quitar]').forEach(b => b.onclick = () => { adjuntos.splice(+b.dataset.adjQuitar, 1); pintarAdjuntos(); });
+  }
+  async function sumarArchivos(lista, origen) {
+    iaErr('');
+    const files = [...lista].filter(f => f && (f.type === 'application/pdf' || f.type.startsWith('image/')));
+    if (!files.length) { if (origen !== 'pegar') iaErr('Subí imágenes (JPG o PNG) o un PDF.'); return; }
+    for (const f of files) {
+      if (adjuntos.length >= MAX_ADJ) { iaErr(`Podés sumar hasta ${MAX_ADJ} archivos por cotización.`); break; }
+      try {
+        let a;
+        if (f.type === 'application/pdf') { if (f.size > 4 * 1024 * 1024) { iaErr('El PDF pesa más de 4 MB. Probá con capturas o pegá el texto.'); continue; } a = { tipo: 'application/pdf', datos: await leerB64(f) }; }
+        else a = { tipo: 'image/jpeg', datos: await achicarCaptura(f) };
+        if (adjuntos.reduce((s, x) => s + x.datos.length, 0) + a.datos.length > MAX_B64) { iaErr('Entre todos los archivos pesan demasiado. Quitá alguno o pegá parte de la info como texto.'); break; }
+        a.nombre = f.name && !/^image\.(png|jpe?g)$/i.test(f.name) ? f.name : `Captura ${adjuntos.length + 1}`;
+        adjuntos.push(a);
+      } catch (err) { iaErr('No pudimos leer uno de los archivos. Probá con otro.'); }
+    }
+    pintarAdjuntos();
+  }
   $('.js-ia-subir').onclick = () => $('.js-ia-file').click();
-  $('.js-ia-file').onchange = async e => {
-    const f = e.target.files[0]; e.target.value = ''; iaErr(''); if (!f) return;
-    try {
-      if (f.type === 'application/pdf') { if (f.size > 4 * 1024 * 1024) { iaErr('El PDF pesa más de 4 MB. Probá con una captura o pegá el texto.'); return; } adjunto = { tipo: 'application/pdf', datos: await leerB64(f) }; }
-      else if (f.type.startsWith('image/')) adjunto = { tipo: 'image/jpeg', datos: await achicar(f) };
-      else { iaErr('Subí una imagen (JPG o PNG) o un PDF.'); return; }
-      $('.js-ia-nombre').innerHTML = `<b style="color:var(--white); font-weight:500;">${esc(f.name)}</b> <button type="button" class="mini js-ia-quitar">Quitar</button>`;
-      $('.js-ia-quitar').onclick = () => { adjunto = null; $('.js-ia-nombre').innerHTML = ''; };
-    } catch (err) { iaErr('No pudimos leer ese archivo. Probá con otro.'); }
-  };
-  const ERR = { vacio: 'Pegá la información o adjuntá una imagen o PDF.', tipo_archivo: 'Subí una imagen o un PDF.', archivo_grande: 'El archivo es muy pesado. Probá con uno más liviano o pegá el texto.',
+  $('.js-ia-file').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; sumarArchivos(fs, 'archivo'); };
+  // pegar capturas (Ctrl+V / Cmd+V) en el paso 1; el texto se sigue pegando normal
+  const caja = $('.js-ia');
+  caja.addEventListener('paste', e => {
+    const fs = [...((e.clipboardData && e.clipboardData.files) || [])];
+    if (!fs.some(f => f.type.startsWith('image/') || f.type === 'application/pdf')) return;
+    e.preventDefault(); sumarArchivos(fs, 'pegar');
+  });
+  // arrastrar y soltar
+  caja.addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); caja.classList.add('soltar'); } });
+  caja.addEventListener('dragleave', e => { if (!caja.contains(e.relatedTarget)) caja.classList.remove('soltar'); });
+  caja.addEventListener('drop', e => { if (!e.dataTransfer.files.length) return; e.preventDefault(); caja.classList.remove('soltar'); sumarArchivos(e.dataTransfer.files, 'soltar'); });
+  const ERR = { vacio: 'Pegá la información, una captura o adjuntá un PDF.', tipo_archivo: 'Subí una imagen o un PDF.', archivo_grande: 'El archivo es muy pesado. Probá con uno más liviano o pegá el texto.',
     sin_creditos: 'Te quedaste sin créditos este mes. Escribinos y te sumamos.', sin_configurar: 'La IA se está configurando. Probá en un rato.', ia: 'No pudimos armar la cotización esta vez (no se descontó el crédito). Probá de nuevo.' };
   const cred = c => { if (c) $('.js-ia-cred').textContent = `Te quedan ${c.restantes} de ${c.limite} créditos este mes (los comparten todas las herramientas de IA).`; };
   api('/api/ia', { accion: 'estado' }).then(j => cred(j.creditos)).catch(() => {});
   $('.js-ia-go').onclick = async () => {
     iaErr(''); const texto = $('.js-ia-texto').value.trim();
-    if (!texto && !adjunto) { iaErr(ERR.vacio); return; }
+    if (!texto && !adjuntos.length) { iaErr(ERR.vacio); return; }
     const btn = $('.js-ia-go'); btn.disabled = true; btn.innerHTML = '<span class="gira"></span>Armando la cotización… (puede tardar 30 segundos)';
     try {
-      const { resultado: r, creditos } = await api('/api/ia', { accion: 'cotizacion', texto, archivo: adjunto });
+      const { resultado: r, creditos } = await api('/api/ia', { accion: 'cotizacion', texto, archivos: adjuntos.map(a => ({ tipo: a.tipo, datos: a.datos })) });
       cred(creditos);
       const conservar = { pasajero: d.pasajero || '', asesor: d.asesor, vigencia: d.vigencia, fondo: d.fondo, fotos: d.fotos };
       d = Object.assign(vacia(), r, conservar, { pasajeros: r.pasajeros || d.pasajeros || 2 });
