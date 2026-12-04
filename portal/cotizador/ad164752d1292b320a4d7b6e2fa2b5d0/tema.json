@@ -1,0 +1,36 @@
+{
+  "nombre": "Kickstart Marketing",
+  "fuente": "Poppins",
+  "pesoTexto": 400,
+  "altoLogo": 30,
+  "compacta": true,
+  "colores": {
+    "principal": "#FFD000",
+    "sobrePrincipal": "#0A0A0A",
+    "acento": "#0A0A0A",
+    "sobreAcento": "#FFD000",
+    "secundario": "#FFD000",
+    "sobreSecundario": "#0A0A0A",
+    "oscuro": "#0A0A0A",
+    "chip": "#FFD000",
+    "sobreChip": "#0A0A0A",
+    "pestana": "#FFD000",
+    "sobrePestana": "#0A0A0A",
+    "botonBarra": "#FFD000",
+    "sobreBotonBarra": "#0A0A0A",
+    "destacado": "#E8AC04",
+    "texto": "#0A0A0A",
+    "suave": "#FFF3B8"
+  },
+  "coloresNegro": {
+    "texto": "#FFD000",
+    "suave": "rgba(255,208,0,.16)",
+    "destacado": "#FFD000"
+  },
+  "logo": "logo.png",
+  "logoBlanco": "logo-blanco.png",
+  "icono": "icono.png",
+  "legales": "Kickstart Marketing · Líderes en marketing turístico",
+  "instagram": "kickstart.mkt",
+  "condiciones": "Precios por persona en la base indicada. Las tarifas aéreas y hoteleras se actualizan a diario, por eso el precio queda firme al confirmar la reserva."
+}
