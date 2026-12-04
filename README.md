@@ -130,8 +130,8 @@ Variables de entorno en Netlify (Site configuration → Environment variables):
   `"neutro": true`. Si una agencia apunta un subdominio propio a este sitio, va en `"dominio"` y se usa ese.
 - Estética por agencia: `portal/cotizador/<id de la agencia>/tema.json` (colores, fuente de Google Fonts, logos, legales,
   Instagram y condiciones generales) más sus logos. Solo las agencias con esa carpeta ven el Cotizador en el menú.
-  Cargadas: GF Travel (`fde3d5ab427a36814efab95c61efc39f`) y Kickstart Marketing (`ad164752d1292b320a4d7b6e2fa2b5d0`,
-  usuario del portal "Kickstart": hay que darlo de alta en el planificador con su contraseña para que aparezca).
+  Cargadas: GF Travel (`fde3d5ab427a36814efab95c61efc39f`) y Kickstart Marketing (`fda9820f3cf610bf0dd90dcd2f125809`,
+  usuario del portal "ktsmarketing").
   Opciones del tema para marcas con un color principal claro (todas opcionales; sin ellas la página queda como la de GF):
   en `colores`, `sobrePrincipal`, `sobreAcento` y `sobreSecundario` (color del texto encima de cada color), `chip`/`sobreChip`
   (píldora de fechas), `pestana`/`sobrePestana` (pestaña elegida), `botonBarra`/`sobreBotonBarra` (botón de WhatsApp de la barra
