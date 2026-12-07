@@ -23,6 +23,9 @@
 .row2{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
 .check{display:flex; align-items:center; gap:10px; font-size:14px; color:var(--muted); cursor:pointer; text-transform:none; letter-spacing:0; font-weight:500;}
 .check input{width:18px; height:18px; accent-color:var(--yellow); margin:0;}
+.opciones{display:flex; gap:8px; flex-wrap:wrap;}
+.opcion{font:600 14px var(--f); color:var(--white); background:#101010; border:1px solid var(--line-2); border-radius:999px; padding:9px 18px; cursor:pointer;}
+.opcion.on{background:var(--yellow); color:#0A0A0A; border-color:var(--yellow);}
 input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none; background:none; box-shadow:none;}
 .fl-btns{display:flex; gap:10px;}
 .fl-btns .btn{flex:1; justify-content:center;}
@@ -176,6 +179,9 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
     let input;
     if (c.tipo === 'textarea') input = `<textarea id="${id}" rows="${c.filas || 2}"${ml}>${esc(c.valor || '')}</textarea>`;
     else if (c.tipo === 'select') input = `<select id="${id}">${c.opciones.map(o => `<option${o === c.valor ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+    // Botones para elegir una opción (ej. color de fondo): un select oculto guarda el valor y los botones lo cambian
+    else if (c.tipo === 'botones') input = `<select id="${id}" hidden>${c.opciones.map(o => `<option${o === c.valor ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`
+      + `<div class="opciones" data-para="${id}">${c.opciones.map(o => `<button type="button" class="opcion${o === c.valor ? ' on' : ''}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
     else input = `<input id="${id}" value="${esc(c.valor || '')}"${ml}>`;
     return `<div><label for="${id}" class="lbl"><span>${esc(c.label)}</span>${cnt}</label>${input}${hint}<div class="warn" id="w-${esc(c.id)}"></div></div>`;
   };
@@ -204,6 +210,12 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
     if (n) { n.textContent = el.value.length + '/' + c.max; n.classList.toggle('lleno', el.value.length >= c.max); }
   }
   CAMPOS.forEach(limitar);
+  $('.js-campos').addEventListener('click', e => {
+    const b = e.target.closest('.opcion'); if (!b) return;
+    const g = b.parentElement, sel = document.getElementById(g.dataset.para);
+    sel.value = b.dataset.v; g.querySelectorAll('.opcion').forEach(x => x.classList.toggle('on', x === b));
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+  });
   $('.js-campos').addEventListener('input', e => { const c = CAMPOS.find(x => 'c-' + x.id === e.target.id); if (c) limitar(c); });
 
   // 3. Dibujar
