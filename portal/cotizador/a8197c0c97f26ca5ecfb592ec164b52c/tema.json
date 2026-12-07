@@ -1,0 +1,38 @@
+{
+  "nombre": "Planisferio San Vicente",
+  "fuente": "Montserrat",
+  "pesoTexto": 400,
+  "altoLogo": 42,
+  "colores": {
+    "principal": "#0179FD",
+    "sobrePrincipal": "#FFFFFF",
+    "acento": "#071980",
+    "sobreAcento": "#FFFFFF",
+    "secundario": "#0058F5",
+    "sobreSecundario": "#FFFFFF",
+    "oscuro": "#071980",
+    "chip": "#0179FD",
+    "sobreChip": "#FFFFFF",
+    "pestana": "#0179FD",
+    "sobrePestana": "#FFFFFF",
+    "botonBarra": "#0179FD",
+    "sobreBotonBarra": "#FFFFFF",
+    "destacado": "#0179FD",
+    "texto": "#0058F5",
+    "suave": "#E5F1FF"
+  },
+  "coloresNegro": {
+    "texto": "#7CC4FF",
+    "suave": "rgba(1,121,253,.18)",
+    "destacado": "#7CC4FF",
+    "acento": "#0179FD",
+    "sobreAcento": "#FFFFFF"
+  },
+  "logo": "logo.png",
+  "logoBlanco": "logo-blanco.png",
+  "icono": "icono.png",
+  "legales": "Planisferio Viajes · Sucursal virtual San Vicente",
+  "condiciones": "Precios por persona en la base indicada. Las tarifas aéreas y hoteleras se actualizan a diario, por eso el precio queda firme al confirmar la reserva.",
+  "alias": "planisferio-sv",
+  "neutro": true
+}
