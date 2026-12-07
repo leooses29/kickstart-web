@@ -1,0 +1,38 @@
+{
+  "nombre": "Planisferio Villa María",
+  "fuente": "Montserrat",
+  "pesoTexto": 400,
+  "altoLogo": 40,
+  "colores": {
+    "principal": "#0857B8",
+    "sobrePrincipal": "#FFFFFF",
+    "acento": "#0A3F8F",
+    "sobreAcento": "#FFFFFF",
+    "secundario": "#33C3F0",
+    "sobreSecundario": "#06264F",
+    "oscuro": "#06264F",
+    "chip": "#0857B8",
+    "sobreChip": "#FFFFFF",
+    "pestana": "#0857B8",
+    "sobrePestana": "#FFFFFF",
+    "botonBarra": "#0857B8",
+    "sobreBotonBarra": "#FFFFFF",
+    "destacado": "#33C3F0",
+    "texto": "#0857B8",
+    "suave": "#E6F1FC"
+  },
+  "coloresNegro": {
+    "texto": "#7FD3F7",
+    "suave": "rgba(51,195,240,.16)",
+    "destacado": "#7FD3F7",
+    "acento": "#33C3F0",
+    "sobreAcento": "#06264F"
+  },
+  "logo": "logo.png",
+  "logoBlanco": "logo-blanco.png",
+  "icono": "icono.png",
+  "legales": "Planisferio Viajes · Villa María",
+  "condiciones": "Precios por persona en la base indicada. Las tarifas aéreas y hoteleras se actualizan a diario, por eso el precio queda firme al confirmar la reserva.",
+  "alias": "planisferio-vm",
+  "neutro": true
+}
