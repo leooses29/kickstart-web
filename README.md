@@ -103,6 +103,10 @@ Variables de entorno en Netlify (Site configuration → Environment variables):
   La de Babel Viajes V. Mercedes (`9ea9149520c2a3cfcaf7bf2a1f3708d6`) replica el PSD "edit_flyer_2027": servicios en barras
   azules con ícono elegido según el texto (avión, luna, micro, hotel; si no coincide, un tilde). Usa las tipografías
   del PSD: LEMON MILK y Billion Dreams. Sin Secuencia de historias todavía.
+  La de Destínate (`97dae0f80ec112e9b95c7b3734c79890`, dic 2026) replica sus flyers de Cyber Monday: cinta rosa con texto
+  repetido, círculo de urgencia ("72HS"), destino en Anton, sello inclinado con ícono, píldora de noches, servicios con íconos
+  dibujados según el texto (avión, micro, cama, taza, escudo; si no coincide, un tilde) y precio en Poppins. Cinta, sello y
+  círculo son opcionales (vacíos = no salen). Campo "Color": Rosa (posteos) o Fucsia (historias). Tiene Secuencia de historias.
   Las fuentes aceptan `style: 'italic'` en `fuentes`.
 
 ## Portal de agencias — Cotizador
@@ -140,7 +144,7 @@ Variables de entorno en Netlify (Site configuration → Environment variables):
 - Estética por agencia: `portal/cotizador/<id de la agencia>/tema.json` (colores, fuente de Google Fonts, logos, legales,
   Instagram y condiciones generales) más sus logos. Solo las agencias con esa carpeta ven el Cotizador en el menú.
   Cargadas: GF Travel (`fde3d5ab427a36814efab95c61efc39f`) y Kickstart Marketing (`fda9820f3cf610bf0dd90dcd2f125809`,
-  usuario del portal "ktsmarketing").
+  usuario del portal "ktsmarketing") y Destínate (`97dae0f80ec112e9b95c7b3734c79890`, rosa + azul, alias `destinate`).
   Opciones del tema para marcas con un color principal claro (todas opcionales; sin ellas la página queda como la de GF):
   en `colores`, `sobrePrincipal`, `sobreAcento` y `sobreSecundario` (color del texto encima de cada color), `chip`/`sobreChip`
   (píldora de fechas), `pestana`/`sobrePestana` (pestaña elegida), `botonBarra`/`sobreBotonBarra` (botón de WhatsApp de la barra
@@ -155,7 +159,7 @@ Variables de entorno en Netlify (Site configuration → Environment variables):
   o **llamado a la acción** → **flyer** (con el precio). El orden se puede cambiar a hook → flyer → medio.
 - La estética de cada agencia está en `portal/flyers/<id>/historias.js`, en la misma carpeta que la plantilla del flyer
   (usa sus logos y tipografías). Solo las agencias que tienen ese archivo ven la herramienta en el menú y en el panel.
-  Plantillas cargadas: GF Travel, Netanya, Aterrizar Villa María y Aterrizar Oliva. Las de Netanya y las dos de Aterrizar
+  Plantillas cargadas: GF Travel, Netanya, Aterrizar Villa María, Aterrizar Oliva y Destínate. Las de Netanya, Destínate y las dos de Aterrizar
   comparten la misma estructura (`dibujar`) y cambian solo en `tema()` (colores, tipografía, logos, etiquetas y pie):
   para sumar una agencia, copiar una de esas tres a su carpeta y adaptar `tema()` y `valores`.
 - **Desde el Generador de flyers**: el botón "Armar secuencia de historias con este flyer" pasa el flyer, los datos y la

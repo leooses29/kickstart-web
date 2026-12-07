@@ -1,0 +1,38 @@
+{
+  "nombre": "Destínate",
+  "fuente": "Poppins",
+  "pesoTexto": 400,
+  "altoLogo": 40,
+  "colores": {
+    "principal": "#D4569A",
+    "sobrePrincipal": "#FFFFFF",
+    "acento": "#0B3A66",
+    "sobreAcento": "#FFFFFF",
+    "secundario": "#1FB8D6",
+    "sobreSecundario": "#FFFFFF",
+    "oscuro": "#0B2440",
+    "chip": "#D4569A",
+    "sobreChip": "#FFFFFF",
+    "pestana": "#D4569A",
+    "sobrePestana": "#FFFFFF",
+    "botonBarra": "#D4569A",
+    "sobreBotonBarra": "#FFFFFF",
+    "destacado": "#E07AB0",
+    "texto": "#B83F80",
+    "suave": "#FBE6F1"
+  },
+  "coloresNegro": {
+    "texto": "#F7A8D0",
+    "suave": "rgba(224,122,176,.18)",
+    "destacado": "#F7A8D0",
+    "acento": "#1FB8D6",
+    "sobreAcento": "#0B2440"
+  },
+  "logo": "logo.png",
+  "logoBlanco": "logo-blanco.png",
+  "icono": "icono.png",
+  "legales": "Destínate",
+  "condiciones": "Precios por persona en la base indicada. Las tarifas aéreas y hoteleras se actualizan a diario, por eso el precio queda firme al confirmar la reserva.",
+  "alias": "destinate",
+  "neutro": true
+}
