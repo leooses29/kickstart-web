@@ -13,6 +13,8 @@ export const CARPETAS_PAQUETES = {
   b03441d78ee8cf115e38f15015eaa4d5: '1t-6Q6qmoPBXji_l5sXxbVBBIclogu5uh',
   // Babel Viajes V. Mercedes → Babel Viajes / Babel Villa Mercedes / 03. Paquetes Vigentes
   '9ea9149520c2a3cfcaf7bf2a1f3708d6': '1Onw3IgLDhtyzBIWEU7_1jAfJN19oXOEq',
+  // Planisferio Villa María → Paquetes vigentes
+  e1704fcbafed40ad402a76382fb80659: '18xeZoaqHyChDOROw8YgeLsVf7BU6Mg0D',
 };
 
 // Banco de fondos de Kickstart (Drive → "Banco de fondos Kickstart"): una subcarpeta por destino y una "General".
