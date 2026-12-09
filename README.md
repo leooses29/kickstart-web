@@ -199,3 +199,17 @@ Variables de entorno en Netlify (Site configuration → Environment variables):
 "Descargar" graba en tiempo real con MediaRecorder (MP4 si el navegador lo permite, si no WebM), hasta 60 s, con o sin
 el sonido del video. Drive queda deshabilitado con video (pesa demasiado para las funciones de Netlify). Al pasar un
 flyer con video a la Secuencia de historias, el video viaja como fondo del hook.
+
+## Blog
+
+- Público: `/blog` (lista) y `/blog/<slug>` (cada nota). Las páginas se arman en el servidor (`netlify/functions/blog-pagina.mjs`)
+  para que Google y las IA lean el texto completo. Mapa del sitio del blog: `/sitemap-blog.xml` (declarado en `robots.txt`).
+- Panel: `/portal/admin-blog.html`, con la misma clave del panel de IA (`ADMIN_KEY`). Ahí se escriben notas nuevas, se editan,
+  se publican, se despublican y se borran. El contenido se escribe en markdown simple (`## subtítulo`, `- lista`, `**negrita**`, `[texto](link)`).
+- Las notas se guardan en Netlify Blobs (store `blog`, claves `nota/<id>`). La lógica está en `netlify/lib/blog-core.mjs`.
+- **Borrador semanal de noticias**: los lunes 8:17 (Córdoba) `blog-noticias-semanal.mjs` dispara `blog-noticias-background.mjs`,
+  que junta titulares de la semana de Google News (Meta Ads, marketing digital, agencias de viajes y turismo, IA aplicada al marketing;
+  sin política), le pide a Claude una nota original con la mirada de Kickstart y la deja como **borrador**. Nunca se publica sola.
+  También se puede pedir en el momento con "Armar borrador de noticias ahora" en el panel (tarda uno o dos minutos).
+  Para cambiar los temas, editá `BUSQUEDAS` en `blog-core.mjs`; para cambiar el estilo, `INSTRUCCIONES_NOTICIAS`.
+  Usa `ANTHROPIC_API_KEY` y `ANTHROPIC_MODEL` como el Generador de Guiones.

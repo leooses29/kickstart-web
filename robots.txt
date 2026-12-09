@@ -18,3 +18,4 @@ Allow: /
 Disallow: /portal/
 
 Sitemap: https://kickstartmarketing.com.ar/sitemap.xml
+Sitemap: https://kickstartmarketing.com.ar/sitemap-blog.xml
