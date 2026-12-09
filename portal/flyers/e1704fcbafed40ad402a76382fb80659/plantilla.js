@@ -35,6 +35,7 @@ window.PlantillaFlyer = {
 
   ajustes: [
     { id: 'tamDestino', label: 'Tamaño del destino', hint: 'agrandá los destinos cortos o achicá los largos', min: 0.6, max: 1.3, step: 0.01, valor: 1 },
+    { id: 'tamPrecio', label: 'Tamaño del precio', hint: 'agranda o achica toda la tarjeta de precio', min: 0.6, max: 1.4, step: 0.01, valor: 1 },
     { id: 'altura', label: 'Altura de la tarjeta de precio', hint: 'se mueve por toda la imagen: más a la derecha = más abajo', min: -700, max: 900, step: 1, valor: 60 },
     { id: 'bloqueAbajo', label: 'Altura de servicios y logo', hint: 'más a la izquierda = más arriba', min: -350, max: 120, step: 1, valor: 0 },
     { id: 'sombra', label: 'Sombra detrás del texto de arriba', hint: 'para fotos claras (cielo muy blanco)', min: 0, max: 1, step: 0.01, valor: 0.25 }
@@ -194,17 +195,18 @@ window.PlantillaFlyer = {
     if (precio) {
       const MON = { usd: 'USD', ars: '$', $: '$', eur: '€' }, mon = MON[v('moneda')] ?? v('moneda').toUpperCase();
       const desde = v('desde').trim(), base = v('base').trim().toUpperCase();
-      const cy = Math.min(H - L.cardH - 30, Math.max(30, Math.max(L.cardY, yy + (cuadrado ? 30 : 60)) + h.n('altura') * (cuadrado ? .55 : 1))), x0 = cuadrado ? 50 : 96;
-      let ps = L.cardFs; ctx.font = font(500, ps * .92); let wm = mon ? ctx.measureText(mon).width + ps * .12 : 0;
+      const kp = h.n('tamPrecio') || 1, cardH = L.cardH * kp;   // "Tamaño del precio": escala toda la tarjeta
+      const cy = Math.min(H - cardH - 30, Math.max(30, Math.max(L.cardY, yy + (cuadrado ? 30 : 60)) + h.n('altura') * (cuadrado ? .55 : 1))), x0 = cuadrado ? 50 : 96;
+      let ps = L.cardFs * kp; ctx.font = font(500, ps * .92); let wm = mon ? ctx.measureText(mon).width + ps * .12 : 0;
       ctx.font = font(900, ps); let wn = ctx.measureText(precio).width;
-      const maxP = cuadrado ? 620 : 700; if (wm + wn > maxP) { const k = maxP / (wm + wn); ps *= k; wm *= k; wn *= k; }
-      const bfs = cuadrado ? 19 : 23, bsp = bfs * .42; ctx.font = font(700, bfs); const wb = base ? anchoEsp(base, bsp) : 0;
-      const cw = Math.max(x0 + wm + wn, x0 + wb) + (cuadrado ? 48 : 70);
+      const maxP = (cuadrado ? 620 : 700) * Math.max(1, kp); if (wm + wn > maxP) { const k = maxP / (wm + wn); ps *= k; wm *= k; wn *= k; }
+      const bfs = (cuadrado ? 19 : 23) * kp, bsp = bfs * .42; ctx.font = font(700, bfs); const wb = base ? anchoEsp(base, bsp) : 0;
+      const cw = Math.max(x0 + wm + wn, x0 + wb) + (cuadrado ? 48 : 70) * kp;
       sombra(true, 30, .22); ctx.fillStyle = 'rgba(255,255,255,.93)';
-      ctx.beginPath(); ctx.roundRect(-40, cy, cw + 40, L.cardH, [0, L.cardH * .42, L.cardH * .42, 0]); ctx.fill(); sombra(false);
+      ctx.beginPath(); ctx.roundRect(-40, cy, cw + 40, cardH, [0, cardH * .42, cardH * .42, 0]); ctx.fill(); sombra(false);
       ctx.textAlign = 'left'; ctx.fillStyle = AZUL;
-      const yDesde = cy + L.cardH * .25, yPrecio = cy + L.cardH * .72, yBase = cy + L.cardH * .9;
-      if (desde) { ctx.font = font(600, cuadrado ? 30 : 38); ctx.fillText(desde, x0 + 2, yDesde); }
+      const yDesde = cy + cardH * .25, yPrecio = cy + cardH * .72, yBase = cy + cardH * .9;
+      if (desde) { ctx.font = font(600, (cuadrado ? 30 : 38) * kp); ctx.fillText(desde, x0 + 2, yDesde); }
       if (mon) { ctx.font = font(500, ps * .92); ctx.fillText(mon, x0, yPrecio); }
       ctx.font = font(900, ps); const gp = ctx.createLinearGradient(0, yPrecio - ps * .75, 0, yPrecio); gp.addColorStop(0, '#0B68D6'); gp.addColorStop(1, AZUL2);
       ctx.fillStyle = gp; ctx.fillText(precio, x0 + wm, yPrecio);
