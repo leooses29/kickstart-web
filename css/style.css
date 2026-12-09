@@ -520,3 +520,9 @@ h1 em, h2 em{font-style:normal; color:var(--yellow);}
 .blog-cta{text-align:center;}
 .blog-cta h2{font-size:clamp(26px,5vw,40px); letter-spacing:-.025em; max-width:760px; margin:0 auto;}
 .blog-cta p{color:var(--muted); margin:16px auto 28px; max-width:560px;}
+
+/* Planes más compactos */
+#planes .plan{padding:22px; gap:12px;}
+#planes .plan h3{font-size:19px; padding-right:0;}
+#planes .plan .price{font-size:clamp(30px,5vw,38px);}
+#planes .plans{max-width:1040px; margin:0 auto;}
