@@ -191,3 +191,11 @@ Variables de entorno en Netlify (Site configuration → Environment variables):
   Implementar → Administrar implementaciones → lápiz → Versión: "Nueva versión" → Implementar (la URL no cambia).
 - Descargas: las 3 salen numeradas en orden de publicación (`..._01-hook.png`, `..._02-info.png`, `..._03-flyer.png`).
   El sticker de link se agrega al publicar (la API de Instagram no permite ponerlo); la vista previa marca dónde va.
+
+## Video de fondo (flyers e historias, dic 2026)
+
+`portal/js/video-fondo.js` lo usan `flyers.html` e `historias.html`. Las plantillas no cambian: `h.fondo()` dibuja un
+`<video>` igual que una foto (se le copia el tamaño real a `.width/.height`). Con video, la vista previa se anima y
+"Descargar" graba en tiempo real con MediaRecorder (MP4 si el navegador lo permite, si no WebM), hasta 60 s, con o sin
+el sonido del video. Drive queda deshabilitado con video (pesa demasiado para las funciones de Netlify). Al pasar un
+flyer con video a la Secuencia de historias, el video viaja como fondo del hook.

@@ -102,13 +102,14 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
           <div class="hint js-ia-cred" style="margin:0;"></div>
           <div class="ia-res js-ia-res" aria-live="polite" hidden></div>
         </div>
-        <div class="sec-t js-paso2">Imagen de fondo</div>
+        <div class="sec-t js-paso2">Imagen o video de fondo</div>
         <div class="fl-btns">
-          <button type="button" class="btn btn-ghost sm js-subir">Subir foto</button>
+          <button type="button" class="btn btn-ghost sm js-subir">Subir foto o video</button>
           <button type="button" class="btn btn-ghost sm js-centrar">Centrar</button>
         </div>
-        <input type="file" class="js-file" accept="image/*" hidden>
-        <div class="hint" style="margin-top:-6px;">Ideal: foto de buena calidad (1080 px o más). Cada formato guarda su propio encuadre.</div>
+        <input type="file" class="js-file" accept="image/*,video/*" hidden>
+        <div class="hint" style="margin-top:-6px;">Ideal: foto de buena calidad (1080 px o más). Cada formato guarda su propio encuadre. Con un video, el flyer se descarga como video (hasta 60 segundos).</div>
+        <label class="check js-sonido" hidden><input type="checkbox" id="aj-sonido" checked> Mantener el sonido del video</label>
         <label class="check"><input type="checkbox" id="aj-auto" checked> Encuadre automático: que el texto no tape a las personas</label>
         <div class="js-unsplash" style="display:flex; flex-direction:column; gap:10px;" hidden>
           <div class="sec-t" style="margin:6px 0 0;">Buscar fotos en Unsplash</div>
@@ -131,7 +132,7 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
       <div class="fl-prev">
         <div class="fmts js-fmts" role="group" aria-label="Formato" hidden></div>
         <div class="stage js-stage"><canvas class="js-cv"></canvas></div>
-        <div class="tip">Arrastrá la foto sobre el flyer para encuadrarla. También podés soltar una foto encima.</div>
+        <div class="tip">Arrastrá la foto o el video sobre el flyer para encuadrarlo. También podés soltar una foto o un video encima.</div>
         <button type="button" class="btn btn-primary js-bajar">Descargar PNG</button>
         <button type="button" class="btn btn-ghost sm js-bajar-todo" style="width:min(100%,440px); justify-content:center;" hidden>Descargar todos los formatos</button>
         <button type="button" class="btn btn-ghost sm js-drive" style="width:min(100%,440px); justify-content:center;" hidden>Guardar en Paquetes vigentes (Drive)</button>
@@ -145,6 +146,7 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
 </div>
 
 <script src="js/portal.js"></script>
+<script src="js/video-fondo.js"></script>
 <script>
 (async function () {
   const s = Portal.requerirSesion(); if (!s) return;
@@ -274,14 +276,36 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
   elegirFormato(fmt);
 
   // 4. Foto de fondo: subir, soltar, arrastrar, zoom
+  const VF = window.VideoFondo, esVideo = x => VF && VF.esVideo(x);
+  let grabandoVideo = false, driveOk = false;
   async function setFondo(file) {
-    if (!file || !file.type.startsWith('image/')) return;
+    if (!file) return;
+    if (file.type.startsWith('video/')) {
+      if (!VF || !VF.puedeGrabar()) { $('.js-msg').textContent = 'Este navegador no puede grabar video. Usá Chrome o Edge en la computadora.'; return; }
+      $('.js-msg').textContent = 'Abriendo el video…';
+      try { const v = await VF.abrir(file); v.archivo = file; usarFondo(v); }
+      catch (e) { $('.js-msg').textContent = 'No se pudo abrir ese video. Probá con un MP4 (H.264) o MOV grabado con el celular.'; }
+      return;
+    }
+    if (!file.type.startsWith('image/')) return;
     try { usarFondo(await loadImg(URL.createObjectURL(file))); }
     catch (e) { $('.js-msg').textContent = 'No se pudo abrir esa imagen. Probá con un JPG o PNG.'; }
   }
   function usarFondo(im) {
+    if (esVideo(fondo) && fondo !== im) { fondo.pause(); URL.revokeObjectURL(fondo.src); }
     fondo = im; Object.values(views).forEach(x => { x.zoom = 1; x.ox = 0; x.oy = 0; }); $('#aj-zoom').value = 1; redraw();
+    modoVideo();
     autoEncuadre();
+  }
+  // Con video de fondo: la vista previa se redibuja en cada cuadro y los botones descargan video
+  function bucleVideo() { if (!esVideo(fondo)) return; if (!grabandoVideo) draw(); requestAnimationFrame(bucleVideo); }
+  function modoVideo() {
+    const v = esVideo(fondo);
+    $('.js-bajar').textContent = v ? 'Descargar video' : 'Descargar PNG';
+    $('.js-bajar-todo').textContent = v ? 'Descargar video en todos los formatos' : 'Descargar todos los formatos';
+    $('.js-sonido').hidden = !v;
+    if (driveOk) $('.js-drive').hidden = v;
+    if (v) { $('.js-msg').textContent = `Video cargado (${Math.round(fondo.duration || 0)} s${fondo.duration > VF.MAX_SEG ? `: se usan los primeros ${VF.MAX_SEG}` : ''}). Se descarga como video.`; requestAnimationFrame(bucleVideo); }
   }
 
   // 4b. Encuadre automático: la IA marca dónde están las personas y se elige, para cada formato, el zoom y la
@@ -386,7 +410,7 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
   // 5. Ordenar la información con IA (texto, imagen o PDF) y completar los campos
   if (P.ia) {
     $('.js-ia').hidden = false;
-    $('.js-paso2').textContent = '2 · Imagen de fondo';
+    $('.js-paso2').textContent = '2 · Imagen o video de fondo';
     let adjunto = null;
     const iaErr = t => { const el = $('.js-ia-err'); el.textContent = t || ''; el.hidden = !t; };
     const cred = c => { if (c) $('.js-ia-cred').textContent = `Te quedan ${c.restantes} de ${c.limite} créditos este mes (los comparte con Guiones para anuncios).`; };
@@ -462,8 +486,27 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
       setTimeout(() => URL.revokeObjectURL(url), 10000); ok();
     }, 'image/png'));
   }
-  $('.js-bajar').onclick = async () => { draw(); const n = nombreDe(fmt); await bajar(cv, n); $('.js-msg').textContent = 'Listo: ' + n; };
+  // Con video: se graba en tiempo real (tarda lo que dura el video), un formato por vez
+  async function bajarVideo(lista) {
+    if (grabandoVideo) return;
+    grabandoVideo = true; const btns = ['.js-bajar', '.js-bajar-todo'].map(x => $(x)); btns.forEach(b => b.disabled = true);
+    const nombres = [];
+    try {
+      for (const [i, f] of lista.entries()) {
+        const pre = lista.length > 1 ? `${f.nombre} (${i + 1} de ${lista.length}): ` : '';
+        const r = await VF.grabar({ W: f.W, H: f.H, video: fondo, sonido: $('#aj-sonido').checked,
+          dibujar: c => { dibujarEn(c.canvas, f); if (f === fmt) { const x = cv.getContext('2d'); x.drawImage(c.canvas, 0, 0); } },
+          onProgreso: p => { $('.js-msg').textContent = `${pre}grabando el video… ${Math.round(p * 100)}%. No cambies de pestaña hasta que termine.`; } });
+        const n = nombreDe(f).replace(/\.png$/, '.' + r.ext); VF.bajar(r.blob, n); nombres.push(n);
+      }
+      const webm = nombres.some(n => n.endsWith('.webm'));
+      $('.js-msg').textContent = 'Listo: ' + nombres.join(' · ') + (webm ? '. Este navegador lo guarda en WebM: si Instagram no lo acepta, grabalo desde Chrome actualizado.' : '');
+    } catch (e) { $('.js-msg').textContent = 'No pudimos grabar el video. Probá en Chrome o Edge en la computadora.'; }
+    finally { grabandoVideo = false; btns.forEach(b => b.disabled = false); }
+  }
+  $('.js-bajar').onclick = async () => { if (esVideo(fondo)) return bajarVideo([fmt]); draw(); const n = nombreDe(fmt); await bajar(cv, n); $('.js-msg').textContent = 'Listo: ' + n; };
   $('.js-bajar-todo').onclick = async () => {
+    if (esVideo(fondo)) return bajarVideo(FORMATOS);
     const nombres = [];
     for (const f of FORMATOS) {
       const c = document.createElement('canvas'); c.width = f.W; c.height = f.H; dibujarEn(c, f);
@@ -483,7 +526,7 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
     const campos = {}; CAMPOS.forEach(cp => { campos[cp.id] = cp.tipo === 'check' ? h.on(cp.id) : h.v(cp.id); });
     if (campos.showFecha === false) campos.fecha = '';
     if (campos.showCta === false) campos.cta = '';
-    return { slug: s.slug, ts: Date.now(), flyer: flyerBlob, fondo: fondoBlob, campos };
+    return { slug: s.slug, ts: Date.now(), flyer: flyerBlob, fondo: fondoBlob, video: esVideo(fondo) && fondo.archivo ? fondo.archivo : null, campos };
   }
   async function pasarA(para, pagina, btn, falla) {
     btn.disabled = true;
@@ -502,8 +545,9 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
     if (!r.ok) throw new Error(j.error || 'red');
     return j;
   }
+  // con video de fondo no se ofrece Drive (driveOk, arriba): los videos pesan demasiado para subirlos por acá
   apiDrive({ accion: 'estado' }).then(j => {
-    if (j.carpeta && j.configurado) $('.js-drive').hidden = false;
+    if (j.carpeta && j.configurado) { driveOk = true; $('.js-drive').hidden = esVideo(fondo); }
   }).catch(() => {});
 
   const blobB64 = (c, tipo, q) => new Promise(ok => c.toBlob(b => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.readAsDataURL(b); }, tipo, q));

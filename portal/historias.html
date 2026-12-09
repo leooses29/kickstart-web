@@ -98,7 +98,7 @@ hr.sep{border:0; border-top:1px solid var(--line); margin:10px 0 0;}
         <div class="paso">Paso 1</div>
         <h2 class="paso-t">El flyer del paquete</h2>
         <div class="drop js-drop" role="button" tabindex="0"><img class="js-thumb" alt=""><span class="js-drop-t">Tocá o soltá acá el flyer (PNG o JPG), el que está en "Paquetes vigentes".</span></div>
-        <input type="file" class="js-file-flyer" accept="image/*" hidden>
+        <input type="file" class="js-file-flyer" accept="image/*,video/*" hidden>
         <div class="hint" style="margin-top:-6px;">También podés venir directo desde el <a href="flyers.html">Generador de flyers</a> con el botón "Armar secuencia de historias".</div>
         <button type="button" class="btn btn-ghost sm js-leer" hidden>Completar los datos leyendo el flyer · 1 crédito</button>
         <div class="estado-ia js-leer-msg" aria-live="polite"></div>
@@ -146,13 +146,15 @@ hr.sep{border:0; border-top:1px solid var(--line); margin:10px 0 0;}
 
         <hr class="sep">
         <div class="paso">Paso 5</div>
-        <h2 class="paso-t">Fotos y orden</h2>
+        <h2 class="paso-t">Fotos o videos y orden</h2>
         <div class="btns">
-          <button type="button" class="btn btn-ghost sm js-foto-hook">Foto del hook</button>
-          <button type="button" class="btn btn-ghost sm js-foto-medio">Otra foto para el medio</button>
+          <button type="button" class="btn btn-ghost sm js-foto-hook">Foto o video del hook</button>
+          <button type="button" class="btn btn-ghost sm js-foto-medio">Otra foto o video para el medio</button>
         </div>
-        <input type="file" class="js-file-hook" accept="image/*" hidden><input type="file" class="js-file-medio" accept="image/*" hidden>
-        <label class="check"><input type="checkbox" id="h-misma" checked> Usar la misma foto en la historia del medio</label>
+        <input type="file" class="js-file-hook" accept="image/*,video/*" hidden><input type="file" class="js-file-medio" accept="image/*,video/*" hidden>
+        <label class="check"><input type="checkbox" id="h-misma" checked> Usar la misma foto o video en la historia del medio</label>
+        <label class="check js-sonido" hidden><input type="checkbox" id="h-sonido" checked> Mantener el sonido del video</label>
+        <div class="hint js-hint-video" hidden>Las historias con video se descargan como video (hasta 60 segundos cada una). La descarga tarda lo que dura el video: no cambies de pestaña mientras graba.</div>
         <div class="js-fondos" style="display:flex; flex-direction:column; gap:10px;" hidden>
           <div class="row2">
             <select class="js-fondos-dest" aria-label="Destino del banco de fondos"><option value="">Fondos según el destino</option></select>
@@ -188,6 +190,7 @@ hr.sep{border:0; border-top:1px solid var(--line); margin:10px 0 0;}
 </div>
 
 <script src="js/portal.js"></script>
+<script src="js/video-fondo.js"></script>
 <script>
 (async function () {
   const s = Portal.requerirSesion(); if (!s) return;
@@ -303,6 +306,16 @@ hr.sep{border:0; border-top:1px solid var(--line); margin:10px 0 0;}
   // 5. Flyer y fotos
   let flyerArchivo = null;
   async function ponerFlyer(file, nombre) {
+    if (file && (file.type || '').startsWith('video/')) {   // flyer en video (descargado del Generador de flyers con video de fondo)
+      try {
+        const vid = await abrirVideo(file); if (!vid) return;
+        if (VF.esVideo(flyer)) flyer.pause();
+        flyer = vid; flyerArchivo = file; $('.js-thumb').removeAttribute('src'); $('.js-drop').classList.add('lleno');
+        $('.js-drop-t').textContent = nombre || file.name || 'Flyer en video'; $('.js-leer').hidden = true;
+        $('.js-msg').textContent = vid.width / vid.height > 0.62 ? 'Ojo: el video no es vertical (9:16). En la historia se va a recortar.' : '';
+        modoVideo(); return;
+      } catch (e) { $('.js-msg').textContent = 'No se pudo abrir ese video. Probá con un MP4 o MOV.'; return; }
+    }
     if (!file || !(file.type || '').startsWith('image/')) return;
     try {
       const url = URL.createObjectURL(file); flyer = await loadImg(url); flyerArchivo = file;
@@ -314,9 +327,38 @@ hr.sep{border:0; border-top:1px solid var(--line); margin:10px 0 0;}
     } catch (e) { $('.js-msg').textContent = 'No se pudo abrir esa imagen. Probá con un PNG o JPG.'; }
   }
   async function ponerFoto(file, clave) {
-    if (!file || !(file.type || '').startsWith('image/')) return;
-    try { fotos[clave] = await loadImg(URL.createObjectURL(file)); Object.assign(vistas[clave], { zoom: 1, ox: 0, oy: 0 }); redibujar(); }
+    if (!file) return;
+    if ((file.type || '').startsWith('video/')) {
+      try { const vid = await abrirVideo(file); if (!vid) return; soltar(fotos[clave], clave); fotos[clave] = vid; Object.assign(vistas[clave], { zoom: 1, ox: 0, oy: 0 }); modoVideo(); }
+      catch (e) { $('.js-msg').textContent = 'No se pudo abrir ese video. Probá con un MP4 (H.264) o MOV grabado con el celular.'; }
+      return;
+    }
+    if (!(file.type || '').startsWith('image/')) return;
+    try { soltar(fotos[clave], clave); fotos[clave] = await loadImg(URL.createObjectURL(file)); Object.assign(vistas[clave], { zoom: 1, ox: 0, oy: 0 }); modoVideo(); }
     catch (e) { $('.js-msg').textContent = 'No se pudo abrir esa foto. Probá con un JPG o PNG.'; }
+  }
+  // Videos de fondo (js/video-fondo.js): la vista previa se redibuja en cada cuadro y la descarga graba video
+  const VF = window.VideoFondo;
+  let grabando = false;
+  async function abrirVideo(file) {
+    if (!VF || !VF.puedeGrabar()) { $('.js-msg').textContent = 'Este navegador no puede grabar video. Usá Chrome o Edge en la computadora.'; return null; }
+    $('.js-msg').textContent = 'Abriendo el video…';
+    const vid = await VF.abrir(file);
+    $('.js-msg').textContent = `Video cargado (${Math.round(vid.duration || 0)} s${vid.duration > VF.MAX_SEG ? `: se usan los primeros ${VF.MAX_SEG}` : ''}).`;
+    return vid;
+  }
+  // Un video que se deja de usar se pausa (salvo que siga en otra historia)
+  const soltar = (x, clave) => { if (VF && VF.esVideo(x) && x !== flyer && !Object.entries(fotos).some(([k, f]) => k !== clave && f === x)) x.pause(); };
+  const fondoDe = tipo => tipo === 'flyer' ? flyer : fotoDe(tipo === 'hook' ? 'hook' : 'medio');
+  const enUso = () => secuencia().map(fondoDe).filter(x => VF && VF.esVideo(x));
+  const hayVideo = () => enUso().length > 0;
+  function bucle() { if (!hayVideo()) { bucleOn = false; return; } if (!grabando) render(); requestAnimationFrame(bucle); }
+  let bucleOn = false;
+  function modoVideo() {
+    const hv = VF && [fotos.hook, fotos.medio, flyer].some(x => VF.esVideo(x));
+    $('.js-sonido').hidden = !hv; $('.js-hint-video').hidden = !hv;
+    if (hayVideo() && !bucleOn) { bucleOn = true; requestAnimationFrame(bucle); }
+    redibujar();
   }
   $('.js-drop').onclick = () => $('.js-file-flyer').click();
   $('.js-drop').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('.js-file-flyer').click(); } };
@@ -333,6 +375,8 @@ hr.sep{border:0; border-top:1px solid var(--line); margin:10px 0 0;}
   });
   segmento('.js-medio', 'medio', () => { $('.js-cta-campos').hidden = st.medio !== 'cta'; });
   segmento('.js-orden', 'orden');
+  $('#h-misma').addEventListener('change', () => modoVideo());
+  document.querySelectorAll('.js-medio button, .js-orden button').forEach(b => b.addEventListener('click', () => setTimeout(modoVideo)));
   $('.js-form').addEventListener('input', e => { if (e.target.id === 'h-whatsapp') { try { localStorage.setItem(claveWa, e.target.value); } catch (er) {} } redibujar(); });
   $('.js-form').addEventListener('change', redibujar);
   $('.js-form').addEventListener('submit', e => e.preventDefault());
@@ -346,7 +390,8 @@ hr.sep{border:0; border-top:1px solid var(--line); margin:10px 0 0;}
       set('precio', c.precio); set('base', c.base); set('legales', c.legales);
       if (c.incluye) { const t = String(c.incluye); set('incluye', t.split(t.includes('\n') ? /\n/ : /\s+-\s+/).map(x => x.trim()).filter(Boolean).join('\n')); }
       const d = (c.destino || '').replace(/\s+/g, ' ').trim(); if (d) set('hook', `3 cosas que no sabías de *${d}*`);
-      if (t.fondo) { fotos.hook = await loadImg(URL.createObjectURL(t.fondo)); }
+      if (t.video && VF && VF.puedeGrabar()) { try { fotos.hook = await VF.abrir(t.video); } catch (e) {} }
+      if (!fotos.hook && t.fondo) { fotos.hook = await loadImg(URL.createObjectURL(t.fondo)); }
       await ponerFlyer(t.flyer, 'Flyer traído del Generador de flyers');
       $('.js-msg').textContent = 'Trajimos el flyer, los datos y la foto del Generador de flyers. Elegí el hook y descargá.';
     }
@@ -468,15 +513,29 @@ hr.sep{border:0; border-top:1px solid var(--line); margin:10px 0 0;}
   async function descargar(indices) {
     const seq = secuencia();
     if (indices.some(i => seq[i] === 'flyer') && !flyer) { $('.js-msg').textContent = 'Primero subí el flyer (paso 1).'; return; }
+    if (grabando) return;
     const nombres = [];
-    for (const i of indices) {
-      const c = document.createElement('canvas'); c.width = W; c.height = H;
-      dibujarHistoria(c.getContext('2d'), { tipo: seq[i] }, false);
-      const n = [P.archivo || 'historia', slugTxt(destino1()) || 'paquete', '0' + (i + 1) + '-' + ARCH[seq[i]]].join('_') + '.png';
-      await bajar(c, n); nombres.push(n);
-      if (indices.length > 1) await new Promise(r => setTimeout(r, 400));   // algunos navegadores frenan descargas seguidas
-    }
-    $('.js-msg').textContent = 'Listo: ' + nombres.join(' · ');
+    try {
+      for (const i of indices) {
+        const vid = fondoDe(seq[i]), n0 = [P.archivo || 'historia', slugTxt(destino1()) || 'paquete', '0' + (i + 1) + '-' + ARCH[seq[i]]].join('_');
+        if (VF && VF.esVideo(vid)) {   // historia con video: se graba en tiempo real
+          grabando = true; $('.js-todas').disabled = true;
+          const r = await VF.grabar({ W, H, video: vid, sonido: $('#h-sonido').checked,
+            dibujar: c => { dibujarHistoria(c, { tipo: seq[i] }, false); tarjetas[i].ctx.drawImage(c.canvas, 0, 0); },
+            onProgreso: p => { $('.js-msg').textContent = `Historia ${i + 1}: grabando el video… ${Math.round(p * 100)}%. No cambies de pestaña hasta que termine.`; } });
+          grabando = false; $('.js-todas').disabled = false;
+          const n = n0 + '.' + r.ext; VF.bajar(r.blob, n); nombres.push(n);
+        } else {
+          const c = document.createElement('canvas'); c.width = W; c.height = H;
+          dibujarHistoria(c.getContext('2d'), { tipo: seq[i] }, false);
+          const n = n0 + '.png'; await bajar(c, n); nombres.push(n);
+        }
+        if (indices.length > 1) await new Promise(r => setTimeout(r, 400));   // algunos navegadores frenan descargas seguidas
+      }
+      const webm = nombres.some(n => n.endsWith('.webm'));
+      $('.js-msg').textContent = 'Listo: ' + nombres.join(' · ') + (webm ? '. Este navegador guarda el video en WebM: si Instagram no lo acepta, grabalo desde Chrome actualizado.' : '');
+    } catch (e) { $('.js-msg').textContent = 'No pudimos grabar el video. Probá en Chrome o Edge en la computadora.'; }
+    finally { grabando = false; $('.js-todas').disabled = false; render(); }
   }
   $('.js-todas').onclick = () => descargar([0, 1, 2].filter(i => flyer || secuencia()[i] !== 'flyer'));
 
@@ -485,6 +544,7 @@ hr.sep{border:0; border-top:1px solid var(--line); margin:10px 0 0;}
   const blobB64 = (c, tipo, q) => new Promise(ok => c.toBlob(b => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.readAsDataURL(b); }, tipo, q));
   $('.js-drive').onclick = async () => {
     if (!flyer) { $('.js-msg').textContent = 'Para guardar en Drive subí el flyer (paso 1): se guardan las 3 juntas. Mientras tanto podés descargar las otras 2.'; return; }
+    if (hayVideo()) { $('.js-msg').textContent = 'Las historias con video pesan demasiado para guardarlas desde acá: descargalas y subilas a la carpeta de Drive.'; return; }
     const btn = $('.js-drive'), seq = secuencia(), etiqueta = btn.textContent;
     const carpetaSeq = [destino1() || 'Paquete', v('fecha').trim()].filter(Boolean).join(' - ');
     btn.disabled = true;
