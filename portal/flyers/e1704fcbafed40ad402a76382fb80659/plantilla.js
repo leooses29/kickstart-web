@@ -194,12 +194,12 @@ window.PlantillaFlyer = {
     if (precio) {
       const MON = { usd: 'USD', ars: '$', $: '$', eur: '€' }, mon = MON[v('moneda')] ?? v('moneda').toUpperCase();
       const desde = v('desde').trim(), base = v('base').trim().toUpperCase();
-      const cy = Math.min(H - L.cardH - 30, Math.max(30, Math.max(L.cardY, yy + (cuadrado ? 30 : 60)) + h.n('altura') * (cuadrado ? .55 : 1))), x0 = cuadrado ? 90 : 96;
+      const cy = Math.min(H - L.cardH - 30, Math.max(30, Math.max(L.cardY, yy + (cuadrado ? 30 : 60)) + h.n('altura') * (cuadrado ? .55 : 1))), x0 = cuadrado ? 50 : 96;
       let ps = L.cardFs; ctx.font = font(500, ps * .92); let wm = mon ? ctx.measureText(mon).width + ps * .12 : 0;
       ctx.font = font(900, ps); let wn = ctx.measureText(precio).width;
       const maxP = cuadrado ? 620 : 700; if (wm + wn > maxP) { const k = maxP / (wm + wn); ps *= k; wm *= k; wn *= k; }
       const bfs = cuadrado ? 19 : 23, bsp = bfs * .42; ctx.font = font(700, bfs); const wb = base ? anchoEsp(base, bsp) : 0;
-      const cw = Math.max(x0 + wm + wn, x0 + wb) + (cuadrado ? 60 : 70);
+      const cw = Math.max(x0 + wm + wn, x0 + wb) + (cuadrado ? 48 : 70);
       sombra(true, 30, .22); ctx.fillStyle = 'rgba(255,255,255,.93)';
       ctx.beginPath(); ctx.roundRect(-40, cy, cw + 40, L.cardH, [0, L.cardH * .42, L.cardH * .42, 0]); ctx.fill(); sombra(false);
       ctx.textAlign = 'left'; ctx.fillStyle = AZUL;
