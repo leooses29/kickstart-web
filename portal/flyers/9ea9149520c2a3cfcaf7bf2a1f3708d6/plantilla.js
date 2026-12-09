@@ -145,7 +145,9 @@ window.PlantillaFlyer = {
       ctx.beginPath(); ctx.moveTo(cx - r * .38, cy + r * .02); ctx.lineTo(cx - r * .1, cy + r * .3); ctx.lineTo(cx + r * .42, cy - r * .3);
       ctx.lineWidth = r * .16; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.lineCap = 'butt';
     };
-    const items = v('incluye').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 5);
+    // Un ítem por renglón. Si llegan en un solo renglón separados por " - ", "·", "|" o "+" (así los devuelve
+    // "Ordenar con IA"), se separan igual, para que cada servicio quede en su píldora con su ícono.
+    const items = v('incluye').split(/\n|\s+[-–—·|+]\s+|\s*[·|]\s*/).map(x => x.trim()).filter(Boolean).slice(0, 5);
     const K = L.col, cs = K.s, barW = 373 * cs, barH = 100 * cs, paso = 102.5 * cs, tx = K.x + 102 * cs, tMax = barW - 102 * cs - 16 * cs;
     let y0 = K.bottom - items.length * paso + 2.5 * cs;
     items.forEach((it, i) => {
@@ -193,7 +195,13 @@ window.PlantillaFlyer = {
     }
 
     // 6. "Reservá Hoy!" manuscrito en rojo con contorno blanco, inclinado como en el PSD
-    const cta = v('cta').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 2);
+    // El llamado a la acción va en 2 renglones como en el PSD: si viene en uno solo y tiene 2 palabras o más, se parte al medio.
+    let cta = v('cta').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 2);
+    if (cta.length === 1 && /\s/.test(cta[0])) {
+      const pal = cta[0].split(/\s+/); let mejor = 1, dif = Infinity;
+      for (let i = 1; i < pal.length; i++) { const d = Math.abs(pal.slice(0, i).join(' ').length - pal.slice(i).join(' ').length); if (d < dif) { dif = d; mejor = i; } }
+      cta = [pal.slice(0, mejor).join(' '), pal.slice(mejor).join(' ')];
+    }
     if (cta.length) {
       const R = L.cta, rs = R.s;
       let fz = 82.9 * rs;
