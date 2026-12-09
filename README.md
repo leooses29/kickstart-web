@@ -172,7 +172,7 @@ Variables de entorno en Netlify (Site configuration → Environment variables):
   o **llamado a la acción** → **flyer** (con el precio). El orden se puede cambiar a hook → flyer → medio.
 - La estética de cada agencia está en `portal/flyers/<id>/historias.js`, en la misma carpeta que la plantilla del flyer
   (usa sus logos y tipografías). Solo las agencias que tienen ese archivo ven la herramienta en el menú y en el panel.
-  Plantillas cargadas: GF Travel, Netanya, Aterrizar Villa María, Aterrizar Oliva, Destínate, Planisferio Villa María, Planisferio San Vicente y Hollitrips. Las de Netanya, Destínate, los dos Planisferio, Hollitrips y las dos de Aterrizar
+  Plantillas cargadas: GF Travel, Netanya, Aterrizar Villa María, Aterrizar Oliva, Destínate, Planisferio Villa María, Planisferio San Vicente, Hollitrips y Babel Viajes Villa Mercedes (copiada de Destínate). Las de Netanya, Destínate, los dos Planisferio, Hollitrips y las dos de Aterrizar
   comparten la misma estructura (`dibujar`) y cambian solo en `tema()` (colores, tipografía, logos, etiquetas y pie):
   para sumar una agencia, copiar una de esas tres a su carpeta y adaptar `tema()` y `valores`.
 - **Desde el Generador de flyers**: el botón "Armar secuencia de historias con este flyer" pasa el flyer, los datos y la
