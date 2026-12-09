@@ -526,3 +526,5 @@ h1 em, h2 em{font-style:normal; color:var(--yellow);}
 #planes .plan h3{font-size:19px; padding-right:0;}
 #planes .plan .price{font-size:clamp(30px,5vw,38px);}
 #planes .plans{max-width:1040px; margin:0 auto;}
+
+#planes .sec-head p b{color:var(--white); font-weight:600;}
