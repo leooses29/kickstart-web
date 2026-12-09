@@ -157,7 +157,7 @@ Variables de entorno en Netlify (Site configuration → Environment variables):
 - Estética por agencia: `portal/cotizador/<id de la agencia>/tema.json` (colores, fuente de Google Fonts, logos, legales,
   Instagram y condiciones generales) más sus logos. Solo las agencias con esa carpeta ven el Cotizador en el menú.
   Cargadas: GF Travel (`fde3d5ab427a36814efab95c61efc39f`) y Kickstart Marketing (`fda9820f3cf610bf0dd90dcd2f125809`,
-  usuario del portal "ktsmarketing") Destínate (`97dae0f80ec112e9b95c7b3734c79890`, rosa + azul, alias `destinate`) y Planisferio Villa María (`e1704fcbafed40ad402a76382fb80659`, azul + celeste, alias `planisferio-vm`) Planisferio San Vicente (`a8197c0c97f26ca5ecfb592ec164b52c`, azules, alias `planisferio-sv`) y Hollitrips (`39daa13c6297327d4cd7fa1255480589`, naranja + verde, alias `hollitrips`).
+  usuario del portal "ktsmarketing") Destínate (`97dae0f80ec112e9b95c7b3734c79890`, rosa + azul, alias `destinate`) y Planisferio Villa María (`e1704fcbafed40ad402a76382fb80659`, azul + celeste, alias `planisferio-vm`) Planisferio San Vicente (`a8197c0c97f26ca5ecfb592ec164b52c`, azules, alias `planisferio-sv`) Hollitrips (`39daa13c6297327d4cd7fa1255480589`, naranja + verde, alias `hollitrips`) y Babel Viajes Villa Mercedes (`9ea9149520c2a3cfcaf7bf2a1f3708d6`, azul + rojo, Montserrat porque LEMON MILK no está en Google Fonts, alias `babel-vm`).
   Opciones del tema para marcas con un color principal claro (todas opcionales; sin ellas la página queda como la de GF):
   en `colores`, `sobrePrincipal`, `sobreAcento` y `sobreSecundario` (color del texto encima de cada color), `chip`/`sobreChip`
   (píldora de fechas), `pestana`/`sobrePestana` (pestaña elegida), `botonBarra`/`sobreBotonBarra` (botón de WhatsApp de la barra

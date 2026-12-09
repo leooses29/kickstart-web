@@ -1,0 +1,39 @@
+{
+  "nombre": "Babel Viajes",
+  "fuente": "Montserrat",
+  "pesoTexto": 400,
+  "altoLogo": 40,
+  "colores": {
+    "principal": "#005DBE",
+    "sobrePrincipal": "#FFFFFF",
+    "acento": "#00357D",
+    "sobreAcento": "#FFFFFF",
+    "secundario": "#A02424",
+    "sobreSecundario": "#FFFFFF",
+    "oscuro": "#002753",
+    "chip": "#245DBA",
+    "sobreChip": "#FFFFFF",
+    "pestana": "#005DBE",
+    "sobrePestana": "#FFFFFF",
+    "botonBarra": "#005DBE",
+    "sobreBotonBarra": "#FFFFFF",
+    "destacado": "#A02424",
+    "texto": "#004A99",
+    "suave": "#E3EEFA"
+  },
+  "coloresNegro": {
+    "texto": "#7DB6F5",
+    "suave": "rgba(0,93,190,.22)",
+    "destacado": "#E05A5A",
+    "acento": "#245DBA",
+    "sobreAcento": "#FFFFFF",
+    "secundario": "#C23434"
+  },
+  "logo": "logo.png",
+  "logoBlanco": "logo-blanco.png",
+  "icono": "icono.png",
+  "legales": "Babel Viajes Villa Mercedes",
+  "condiciones": "Precios por persona en la base indicada. Las tarifas aéreas y hoteleras se actualizan a diario, por eso el precio queda firme al confirmar la reserva.",
+  "alias": "babel-vm",
+  "neutro": true
+}
