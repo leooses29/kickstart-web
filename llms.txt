@@ -6,14 +6,15 @@ Kickstart Marketing fue fundada por Leo Oses, que trabajó dentro del equipo de 
 
 ## Servicios (KickStart Travel System)
 
-- Gestión estratégica de redes sociales: reels, carruseles e historias planificados según los paquetes vigentes de cada agencia. Tres planes según la etapa de la agencia: Despegue, Embarque y En Vuelo.
+- Gestión estratégica de redes sociales: reels, carruseles e historias planificados según los paquetes vigentes de cada agencia. Tres planes con precio publicado que incluyen redes y anuncios en Meta: Despegue (USD 750/mes), Embarque (USD 950/mes, el recomendado) y En Vuelo (desde USD 1.300/mes, suma Kicki CRM y acompañamiento comercial).
 - Administración de Meta Ads: campañas en Facebook e Instagram con estrategia de neuroventas para generar consultas calificadas, con reportes mensuales.
 - Kicki CRM: CRM para equipos comerciales de agencias de viajes; centraliza los leads y muestra el desempeño de cada vendedor (https://kicki.ar).
 - Acompañamiento comercial: un encuentro mensual con el equipo de ventas sobre procesos y cierre de ventas.
 
 ## Páginas
 
-- [Inicio](https://kickstartmarketing.com.ar/): qué hace Kickstart, los cuatro pilares y los planes de redes sociales.
+- [Inicio](https://kickstartmarketing.com.ar/): qué hace Kickstart, cómo trabaja, los planes con precios y las preguntas frecuentes.
+- [Blog](https://kickstartmarketing.com.ar/blog): notas sobre marketing, Meta Ads y ventas para agencias de viajes.
 - [Quiénes somos](https://kickstartmarketing.com.ar/quienes-somos.html): historia del fundador y el equipo.
 - [Casos de éxito](https://kickstartmarketing.com.ar/clientes.html): agencias que trabajan con Kickstart y sus resultados.
 
