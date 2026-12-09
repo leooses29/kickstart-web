@@ -20,7 +20,7 @@ window.PlantillaFlyer = {
       { id: 'prefijo', label: 'Texto antes de la fecha', max: 14, hint: 'Ej: Salidas en · Salida el. Vacío = solo la fecha.', valor: 'Salidas en', medio: true },
       { id: 'fecha', label: 'Fecha', max: 22, hint: 'Ej: Enero 2026 · 14 de marzo', valor: 'Enero 2026', medio: true },
       { id: 'showFecha', label: 'Mostrar fecha', tipo: 'check', valor: true },
-      { id: 'destino', label: 'Destino', tipo: 'textarea', filas: 2, max: 24, lineas: 2, hint: 'Corto. Máximo 2 líneas (Enter = salto de línea).', valor: 'Búzios' },
+      { id: 'destino', label: 'Destino', tipo: 'textarea', filas: 3, max: 44, lineas: 3, hint: 'Hasta 3 líneas (Enter = salto de línea). Para dos destinos largos, uno por línea: Maragogi + / Porto de Galinhas. Se achica solo para que entre.', valor: 'Búzios' },
       { id: 'frase', label: 'Frase debajo del destino (opcional)', max: 34, hint: 'Ej: Playas, encanto y pura vibra. Vacía = no sale.', valor: 'Playas, encanto y pura vibra' },
       { id: 'incluye', label: 'Qué incluye', tipo: 'textarea', filas: 3, max: 70, hint: 'Hasta 4 ítems cortos, uno por línea o separados por guiones. El ícono se elige solo (aéreos, traslados, hotel, desayuno, asistencia).', valor: 'Aéreos\nTraslados\n7 noches con desayuno' }
     ]},
@@ -35,7 +35,8 @@ window.PlantillaFlyer = {
 
   ajustes: [
     { id: 'tamDestino', label: 'Tamaño del destino', hint: 'agrandá los destinos cortos o achicá los largos', min: 0.6, max: 1.3, step: 0.01, valor: 1 },
-    { id: 'altura', label: 'Altura de la tarjeta de precio', hint: 'más a la derecha = más abajo', min: -150, max: 250, step: 1, valor: 0 },
+    { id: 'altura', label: 'Altura de la tarjeta de precio', hint: 'se mueve por toda la imagen: más a la derecha = más abajo', min: -700, max: 900, step: 1, valor: 60 },
+    { id: 'bloqueAbajo', label: 'Altura de servicios y logo', hint: 'más a la izquierda = más arriba', min: -350, max: 120, step: 1, valor: 0 },
     { id: 'sombra', label: 'Sombra detrás del texto de arriba', hint: 'para fotos claras (cielo muy blanco)', min: 0, max: 1, step: 0.01, valor: 0.25 }
   ],
 
@@ -44,7 +45,9 @@ window.PlantillaFlyer = {
     const AZUL = '#0857B8', AZUL2 = '#0A3F8F', CELESTE = '#33C3F0', BLANCO = '#FFFFFF';
     const L = cuadrado
       ? { pillY: 76, pillH: 46, pillFs: 23, preY: 56, destTop: 162, destMax: 178, destW: 760, fraseFs: 22, cardY: 630, cardH: 165, cardFs: 108, svcCy: 852, svcD: 82, svcFs: 22, fadeY: 760, logoW: 360, logoCy: 1010 }
-      : { pillY: 212, pillH: 58, pillFs: 26, preY: 0, destTop: 310, destMax: 300, destW: 900, fraseFs: 29, cardY: 786, cardH: 198, cardFs: 128, svcCy: 1588, svcD: 102, svcFs: 28, fadeY: 1330, logoW: 470, logoCy: 1792 };
+      : { pillY: 212, pillH: 58, pillFs: 26, preY: 0, destTop: 310, destMax: 300, destW: 900, fraseFs: 29, cardY: 786, cardH: 198, cardFs: 128, svcCy: 1480, svcD: 102, svcFs: 28, fadeY: 1220, logoW: 470, logoCy: 1680 };
+    // Servicios + logo + degradé blanco se mueven juntos con el ajuste "Altura de servicios y logo"
+    { const k = h.n('bloqueAbajo') * (cuadrado ? .5 : 1); L.svcCy += k; L.logoCy += k; L.fadeY += k; }
     const font = (w, s) => `${w} ${s}px ${F}`;
     const rr = (x, y, w, hh, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, hh, r); };
     const sombra = (on, blur, a, col) => { ctx.shadowColor = on ? `rgba(${col || '4,30,70'},${a ?? .3})` : 'transparent'; ctx.shadowBlur = on ? (blur ?? 20) : 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = on ? 3 : 0; };
@@ -142,12 +145,24 @@ window.PlantillaFlyer = {
     }
 
     // 3. Destino gigante con degradé blanco → celeste
-    const lineas = v('destino').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 2);
-    const kd = h.n('tamDestino') || 1, base0 = L.destMax * kd * (lineas.length > 1 ? .72 : 1);
+    let lineas = v('destino').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 3);
+    // Una sola línea demasiado larga (ej. "Maragogi y Porto de Galinhas"): se parte sola en 2, cortando después de "y" / "+" / "&" si hay
+    if (lineas.length === 1 && /\s/.test(lineas[0])) {
+      ctx.font = font(900, L.destMax * (h.n('tamDestino') || 1));
+      if (ctx.measureText(lineas[0]).width > L.destW * 1.45) {
+        const ws = lineas[0].split(/\s+/); let mejor = null;
+        for (let i = 1; i < ws.length; i++) {
+          const l1 = ws.slice(0, i).join(' '), l2 = ws.slice(i).join(' '), m = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width) * (/^(y|\+|&|e)$/i.test(ws[i - 1]) ? .85 : 1);
+          if (!mejor || m < mejor.m) mejor = { m, l: [l1, l2] };
+        }
+        lineas = mejor.l;
+      }
+    }
+    const kd = h.n('tamDestino') || 1, base0 = L.destMax * kd * (lineas.length > 2 ? .56 : lineas.length > 1 ? .72 : 1);
     let ds = base0; ctx.font = font(900, ds);
     const anchoMax = Math.max(1, ...lineas.map(l => ctx.measureText(l).width));
     if (anchoMax > L.destW) ds *= L.destW / anchoMax;
-    h.aviso('destino', ds < base0 - .5 ? 'El destino es largo: se achicó para que entre.' : '');
+    h.aviso('destino', ds < L.destMax * kd * .42 ? 'El destino es largo: se achicó para que entre. Si querés más grande, cortalo en 2 o 3 líneas con Enter o subí el "Tamaño del destino".' : '');
     ctx.font = font(900, ds);
     const cap = ctx.measureText('B').actualBoundingBoxAscent, paso = ds * .98;
     // El destino arranca debajo de la píldora (si la primera línea lleva tilde, baja lo que sobresale) y crece hacia abajo
@@ -179,7 +194,7 @@ window.PlantillaFlyer = {
     if (precio) {
       const MON = { usd: 'USD', ars: '$', $: '$', eur: '€' }, mon = MON[v('moneda')] ?? v('moneda').toUpperCase();
       const desde = v('desde').trim(), base = v('base').trim().toUpperCase();
-      const cy = Math.max(L.cardY, yy + (cuadrado ? 30 : 60)) + h.n('altura') * (cuadrado ? .55 : 1), x0 = cuadrado ? 90 : 96;
+      const cy = Math.min(H - L.cardH - 30, Math.max(30, Math.max(L.cardY, yy + (cuadrado ? 30 : 60)) + h.n('altura') * (cuadrado ? .55 : 1))), x0 = cuadrado ? 90 : 96;
       let ps = L.cardFs; ctx.font = font(500, ps * .92); let wm = mon ? ctx.measureText(mon).width + ps * .12 : 0;
       ctx.font = font(900, ps); let wn = ctx.measureText(precio).width;
       const maxP = cuadrado ? 620 : 700; if (wm + wn > maxP) { const k = maxP / (wm + wn); ps *= k; wm *= k; wn *= k; }
