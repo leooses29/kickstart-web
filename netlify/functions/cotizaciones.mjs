@@ -1,3 +1,4 @@
+import { ORIGEN_INTERNO } from '../lib/origen.mjs';
 // Cotizador del portal: POST /api/cot (acciones en netlify/lib/cotizador-core.mjs) y GET /api/cot?img=<clave> (fotos subidas).
 // "ver" y "evento" son públicas (las usa la página que ve el pasajero); el resto exige el login de la agencia.
 import { getStore } from '@netlify/blobs';
@@ -17,7 +18,7 @@ export default async (req) => {
   if (req.method !== 'POST') return json(405, { error: 'metodo' });
   let body;
   try { body = await req.json(); } catch (e) { return json(400, { error: 'json' }); }
-  const origen = process.env.URL || new URL(req.url).origin;
+  const origen = ORIGEN_INTERNO;
   const [status, out] = await manejarCot(body, { store, verificar: (slug, code) => verificarAgencia(slug, code, origen) });
   return json(status, out);
 };

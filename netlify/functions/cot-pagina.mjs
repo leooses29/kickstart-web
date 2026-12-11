@@ -1,3 +1,4 @@
+import { ORIGEN_INTERNO } from '../lib/origen.mjs';
 // Link público de una cotización: /c/<id>. Devuelve la página del pasajero (cotizacion/index.html) con el título, la
 // descripción y la foto de esa cotización en las etiquetas que usa WhatsApp para armar la vista previa del link.
 import { getStore } from '@netlify/blobs';
@@ -5,7 +6,7 @@ import { getStore } from '@netlify/blobs';
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export default async (req, context) => {
-  const origen = process.env.URL || new URL(req.url).origin;
+  const origen = ORIGEN_INTERNO;
   const id = (context.params && context.params.id) || '';
   const base = await fetch(`${origen}/cotizacion/index.html`);
   let html = await base.text();

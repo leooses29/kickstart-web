@@ -10,23 +10,23 @@
 # Lo que usa la página de la cotización (datos, seguimiento, fotos subidas, estética de la agencia)
 [[redirects]]
   from = "/api/*"
-  to = "https://kickstartmarketing.com.ar/api/:splat"
+  to = "https://kickstart-web.netlify.app/api/:splat"
   status = 200
   force = true
 [[redirects]]
   from = "/portal/cotizador/*"
-  to = "https://kickstartmarketing.com.ar/portal/cotizador/:splat"
+  to = "https://kickstart-web.netlify.app/portal/cotizador/:splat"
   status = 200
   force = true
 [[redirects]]
   from = "/cotizacion/*"
-  to = "https://kickstartmarketing.com.ar/cotizacion/:splat"
+  to = "https://kickstart-web.netlify.app/cotizacion/:splat"
   status = 200
   force = true
 
 # El link de cada cotización: /<nombre corto de la agencia>/<id>
 [[redirects]]
   from = "/:agencia/:id"
-  to = "https://kickstartmarketing.com.ar/c/:id"
+  to = "https://kickstart-web.netlify.app/c/:id"
   status = 200
   force = true

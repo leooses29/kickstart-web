@@ -1,3 +1,4 @@
+import { ORIGEN_INTERNO } from '../lib/origen.mjs';
 // Buscador de fotos de Unsplash para las herramientas del portal (Generador de flyers y, más adelante, cotizaciones).
 // POST /api/fotos con { slug, code, accion }:
 //   estado → { configurado } (si hay clave de Unsplash cargada)
@@ -32,7 +33,7 @@ export default async (req) => {
   if (req.method !== 'POST') return json(405, { error: 'metodo' });
   let body;
   try { body = await req.json(); } catch (e) { return json(400, { error: 'json' }); }
-  const origen = process.env.URL || new URL(req.url).origin;
+  const origen = ORIGEN_INTERNO;
   const datos = await verificarAgencia(body.slug, body.code, origen);
   if (!datos) return json(401, { error: 'sesion' });
 

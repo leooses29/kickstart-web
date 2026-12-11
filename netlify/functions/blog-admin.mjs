@@ -1,3 +1,4 @@
+import { ORIGEN_INTERNO } from '../lib/origen.mjs';
 // Panel del blog: POST /api/blog-admin con el encabezado x-admin-key = ADMIN_KEY (la misma clave del panel de IA).
 // Acciones: "lista" (todas las notas), "guardar" ({nota}), "publicar" / "despublicar" / "borrar" ({id}),
 // "noticias" (arma ahora un borrador con las noticias de la semana; tarda uno o dos minutos y aparece en la lista).
@@ -20,7 +21,7 @@ export default async (req) => {
     case 'despublicar': { const r = await cambiarEstado(store, id, 'borrador'); return json(r.error ? 400 : 200, r); }
     case 'borrar': { if (!/^[a-z0-9]{10}$/.test(id)) return json(400, { error: 'id' }); await store.delete(`nota/${id}`); return json(200, { ok: true }); }
     case 'noticias': {
-      const origen = process.env.URL || new URL(req.url).origin;
+      const origen = ORIGEN_INTERNO;
       const r = await fetch(`${origen}/.netlify/functions/blog-noticias-background`, { method: 'POST', headers: { 'x-admin-key': process.env.ADMIN_KEY } });
       return json(r.status === 202 ? 200 : 502, { ok: r.status === 202 });
     }

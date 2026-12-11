@@ -1,3 +1,4 @@
+import { ORIGEN_INTERNO } from '../lib/origen.mjs';
 // Generador de Guiones del portal de agencias: POST /api/ia
 // Acciones: estado (créditos e historial), generar (nuevo guion o ajuste), voto (👍/👎 y comentario),
 // flyer (ordena la información de un paquete —texto, imagen o PDF— para el Generador de flyers; usa 1 crédito),
@@ -15,7 +16,7 @@ export default async (req) => {
   try { body = await req.json(); } catch (e) { return json(400, { error: 'json' }); }
   const env = { CREDITOS_MES: process.env.CREDITOS_MES, ANTHROPIC_MODEL: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5' };
   if (['generar', 'flyer', 'encuadre', 'hooks', 'cotizacion'].includes(body.accion) && !process.env.ANTHROPIC_API_KEY) return json(503, { error: 'sin_configurar' });
-  const origen = process.env.URL || new URL(req.url).origin;
+  const origen = ORIGEN_INTERNO;
   const [status, out] = await manejar(body, {
     store: getStore({ name: 'generador-guiones', consistency: 'strong' }),
     verificar: (slug, code) => verificarAgencia(slug, code, origen),

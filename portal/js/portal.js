@@ -267,7 +267,7 @@
   // Mensaje para avisarle a la agencia por WhatsApp (sin número: WhatsApp pregunta a quién mandarlo)
   function avisoWhatsApp(agencia, mes, titulos) {
     const lista = titulos.filter(Boolean).map(t => `• ${t}`).join('\n');
-    const txt = `¡Hola${agencia ? ' ' + agencia : ''}! 👋 Ya están cargados en tu planificador los guiones de ${nombreMes(mes)}:\n${lista}\n\nGrabalos y dejalos cargados en el Drive. Los ves en el portal: https://kickstartmarketing.com.ar/portal/login.html\n¡Gracias!`;
+    const txt = `¡Hola${agencia ? ' ' + agencia : ''}! 👋 Ya están cargados en tu planificador los guiones de ${nombreMes(mes)}:\n${lista}\n\nGrabalos y dejalos cargados en el Drive. Los ves en el portal: ${location.origin}/portal/login.html\n¡Gracias!`;
     return 'https://wa.me/?text=' + encodeURIComponent(txt);
   }
 

@@ -1,3 +1,4 @@
+import { ORIGEN_INTERNO } from '../lib/origen.mjs';
 // Generador de flyers: guarda un flyer en la carpeta "Paquetes vigentes" de la agencia. POST /api/flyer-drive
 // Acciones: estado (¿la agencia tiene carpeta configurada?), guardar ({nombre, tipo, datos} con la imagen en base64),
 // fondos ({destino} o {carpetaNombre}: fotos sugeridas del Banco de fondos), fondo ({id}: una foto en tamaño grande) y
@@ -14,7 +15,7 @@ export default async (req) => {
   if (req.method !== 'POST') return json(405, { error: 'metodo' });
   let body;
   try { body = await req.json(); } catch (e) { return json(400, { error: 'json' }); }
-  const origen = process.env.URL || new URL(req.url).origin;
+  const origen = ORIGEN_INTERNO;
   const datos = await verificarAgencia(body.slug, body.code, origen);
   if (!datos) return json(401, { error: 'sesion' });
 
