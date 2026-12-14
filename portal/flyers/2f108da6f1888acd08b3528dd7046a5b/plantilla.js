@@ -43,7 +43,8 @@ window.PlantillaFlyer = {
 
   ajustes: [
     { id: 'tamDestino', label: 'Tamaño del destino', hint: 'agrandá los destinos cortos o achicá los largos', min: 0.7, max: 1.6, step: 0.01, valor: 1 },
-    { id: 'altura', label: 'Altura del título', hint: 'más a la derecha = más abajo', min: -150, max: 150, step: 1, valor: 0 }
+    { id: 'altura', label: 'Altura del título', hint: 'más a la derecha = más abajo', min: -150, max: 150, step: 1, valor: 0 },
+    { id: 'alturaInfo', label: 'Altura de la info del paquete', hint: '"Incluye:" y sus servicios; más a la derecha = más abajo', min: -250, max: 250, step: 1, valor: 0 }
   ],
 
   dibujar(ctx, h) {
@@ -121,19 +122,19 @@ window.PlantillaFlyer = {
     }
 
     // 3. "Incluye:" y los servicios en píldoras violetas que salen del borde izquierdo (todas del mismo ancho)
-    const S = L.lista, ls = S.s;
+    const S = L.lista, ls = S.s, dy = h.n('alturaInfo') * (cuadrado ? .6 : 1);
     const items = v('incluye').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 5);
     const titulo = v('titulo').trim();
     if (items.length && titulo) {
       ctx.font = script(65.2 * ls); ctx.textAlign = 'left';
-      conTrazo(titulo, 98.8 * ls, S.tituloY, C.white, C.trazo, 6 * ls);
+      conTrazo(titulo, 98.8 * ls, S.tituloY + dy, C.white, C.trazo, 6 * ls);
     }
     if (items.length) {
       const iz = 37.5 * ls, tx = 40 * ls, ph = 61.5 * ls, maxTexto = (cuadrado ? 520 : 560);
       const anchos = items.map(t => ancho(t, font(BOLD, iz)));
       const pillR = Math.max(378 * ls, Math.min(Math.max(...anchos), maxTexto) + tx + 25 * ls);
       items.forEach((t, i) => {
-        const y = S.y + i * S.paso;
+        const y = S.y + dy + i * S.paso;
         rrect(-43, y, pillR + 43, ph, 26 * ls); ctx.fillStyle = C.violeta; ctx.fill();
         let z = iz; if (anchos[i] > maxTexto) z *= maxTexto / anchos[i];
         ctx.font = font(BOLD, z); ctx.fillStyle = C.white; ctx.textAlign = 'left';
