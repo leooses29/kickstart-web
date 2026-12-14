@@ -119,6 +119,16 @@ h1{font-size:clamp(32px,9vw,52px)}.amp{color:var(--amp,var(--p))}
 .adv p{margin:10px 0 0;font-size:14px}
 .cta{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .cond{font-size:12px;color:var(--mute);margin-top:16px;white-space:pre-line}
+/* "Antes de reservar" (tema.antesDeReservar en el tema.json): tips y políticas propias de la agencia, lista numerada */
+.adr{margin-top:22px;border:1px solid var(--line);border-radius:22px;padding:14px 16px;background:var(--card)}
+.adr h2{font-size:17px;margin:0 0 8px}
+.adr ol{margin:0;padding:0;list-style:none;counter-reset:adr}
+.adr li{counter-increment:adr;display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;font-size:13px;line-height:1.45;padding:6px 0;border-top:1px solid var(--line)}
+.adr li:first-child{border-top:0}
+.adr li::before{content:counter(adr);width:22px;height:22px;border-radius:50%;background:var(--a);color:var(--on-a);font-size:11px;font-weight:700;display:grid;place-items:center;margin-top:1px}
+.compacta .adr{margin-top:14px;padding:12px;border-radius:18px}
+.compacta .adr li{font-size:11.5px;padding:4px 0}
+@media print{.adr li{break-inside:avoid}}
 footer{text-align:center;padding:26px 16px 14px;color:var(--mute);font-size:12px}
 footer img{height:36px;margin-bottom:6px}
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.06);padding:9px 16px calc(9px + env(safe-area-inset-bottom))}
@@ -332,12 +342,14 @@ footer img{height:36px;margin-bottom:6px}
     const adv = `<section class="adv"><div class="who"><div class="av">${esc((as.nombre || nombreAg).trim().charAt(0).toUpperCase())}</div><div><b>${esc(as.nombre || nombreAg)}</b>${as.nombre ? ' · Asesor/a de viajes en ' + esc(nombreAg) : ''}<br><span>Con ${ust} antes, durante y después del viaje.</span></div></div>
       <p>¿${plural ? 'Quieren' : 'Querés'} ajustar algo o ${plural ? 'tienen' : 'tenés'} dudas? ${plural ? 'Escríbanme' : 'Escribime'} y lo vemos juntos.</p>
       <div class="cta"><a class="btn wa js-wa" href="#" target="_blank" rel="noopener">${WA}Hablemos por WhatsApp</a></div></section>`;
+    const adrT = tema.antesDeReservar || {}, adrI = (adrT.items || []).filter(Boolean);
+    const adr = adrI.length ? `<section class="adr"><h2>${esc(adrT.titulo || 'Información importante antes de reservar')}</h2><ol>${adrI.map(x => `<li><span>${esc(x)}</span></li>`).join('')}</ol></section>` : '';
     const vig = d.vigencia ? new Date(d.vigencia + 'T23:59:00-03:00') : null;
     const cond = [d.condiciones, tema.condiciones, vig ? 'Propuesta válida hasta el ' + vig.toLocaleDateString('es-AR', { day: 'numeric', month: 'long', timeZone: 'America/Argentina/Buenos_Aires' }) + '.' : ''].filter(Boolean).map(esc).join('\n');
 
     $('#app').innerHTML = `${gal}<section class="intro">${d.pasajero ? `<p class="for"><b>${esc(d.pasajero)}</b>, este viaje lo armamos para ${ust}</p>` : ''}<h1>${titulo}</h1>${d.frase ? `<p class="tag1">${esc(d.frase)}</p>` : ''}${chips ? `<div class="chips">${chips}</div>` : ''}</section>
       ${tarifas.length ? `<div class="price"><div><div class="lab" id="lab"></div><div class="big" id="pp"></div><div class="per" id="per"></div>${vig ? '<span class="timer" id="timer"></span>' : ''}</div><a class="btn wa js-wa" href="#" target="_blank" rel="noopener">${WA}Quiero avanzar</a></div>` : ''}
-      ${glance}${tabsHtml}${opts}${adv}${cond ? `<p class="cond"><b>Condiciones.</b> ${cond}</p>` : ''}
+      ${glance}${tabsHtml}${opts}${adv}${adr}${cond ? `<p class="cond"><b>Condiciones.</b> ${cond}</p>` : ''}
       <div class="bajar"><span>¿${plural ? 'La quieren' : 'La querés'} tener a mano sin internet?</span><button type="button" class="js-pdf">Guardar PDF</button><button type="button" class="js-html">Descargar archivo</button></div>`;
     $('#pie').innerHTML = `${tema.icono ? `<img src="${base + esc(tema.icono)}" alt="">` : ''}<div>${[tema.legales, tema.instagram && '@' + tema.instagram].filter(Boolean).map(esc).join(' · ')}</div>`;
     $('#bar').hidden = !tarifas.length;

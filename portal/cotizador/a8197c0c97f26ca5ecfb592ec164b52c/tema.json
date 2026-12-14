@@ -34,5 +34,22 @@
   "legales": "Planisferio Viajes · Sucursal virtual San Vicente",
   "condiciones": "Precios por persona en la base indicada. Las tarifas aéreas y hoteleras se actualizan a diario, por eso el precio queda firme al confirmar la reserva.",
   "alias": "planisferio-sv",
-  "neutro": true
+  "neutro": true,
+  "antesDeReservar": {
+    "titulo": "Información importante antes de reservar",
+    "items": [
+      "El día del viaje, cada pasajero debe presentarse en el aeropuerto 5 horas antes del horario indicado en su ticket.",
+      "La agencia no realiza el check-in: cada pasajero debe hacerlo personalmente 24 horas antes de cada vuelo (ida y regreso). Si la web de la aerolínea no funciona, deberá hacerlo en el aeropuerto.",
+      "Los requisitos sanitarios y la documentación migratoria para salir del país de origen, ingresar al destino y regresar son responsabilidad del pasajero. Documentos y pasaportes deben tener al menos 6 meses de vigencia posteriores a la fecha del viaje, además de la visa y las vacunas que exija el destino.",
+      "En los viajes aéreos, el itinerario y los horarios pueden cambiar por decisión de la aerolínea. El pasajero debe descargar la aplicación de su aerolínea y seguir desde ahí el estado de su vuelo.",
+      "Una vez contratado el viaje, los cambios voluntarios de fecha o itinerario se realizan abonando la penalidad y la diferencia de tarifa, siempre que el motivo esté debidamente documentado (certificado médico con sello, certificado de defunción, etc.).",
+      "Las dietas especiales deben informarse antes del viaje, para avisar a los prestadores de los servicios.",
+      "En el equipaje de mano (mochila o carry-on de hasta 10 kg y 54 x 43 x 20 cm), los líquidos van en envases de hasta 100 ml cada uno, y entre todos no pueden superar 1 litro.",
+      "Si el viaje es a Cuba, el pasajero debe llevar la visa impresa en todo momento.",
+      "Las excursiones contratadas pueden reprogramarse por condiciones climáticas u otros factores externos en el destino.",
+      "En algunos destinos, los alojamientos cobran depósitos de garantía, resort fee y tasas ecológicas o ambientales que la agencia no puede cobrar antes del viaje. El pasajero deberá abonarlos en destino.",
+      "Si el pasajero viaja con medicación, deberá llevar el certificado correspondiente firmado por su médico.",
+      "Es importante informarnos cualquier enfermedad preexistente que debamos tener en cuenta durante el viaje."
+    ]
+  }
 }
