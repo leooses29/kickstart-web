@@ -42,6 +42,7 @@ window.PlantillaFlyer = {
     ]}
   ],
   // Qué campo completa cada dato del ordenador de información (IA)
+  iaLineas: ['incluye'],   // la IA devuelve "A - B - C": en el formulario se pasa a un ítem por línea
   ia: { destino: 'destino', fecha: 'fecha', incluye: 'incluye', cta: 'cta', precio: 'precio', moneda: 'moneda', aclaracion: 'base' },
 
   ajustes: [
@@ -128,7 +129,8 @@ window.PlantillaFlyer = {
 
     // 3. "Incluye:" y los servicios en píldoras violetas que salen del borde izquierdo (todas del mismo ancho)
     const S = L.lista, ls = S.s, dy = h.n('alturaInfo') * (cuadrado ? .6 : 1);
-    const items = v('incluye').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 5);
+    // Un ítem por línea; si vienen en una sola línea separados por guiones (como los deja la IA), se parten igual
+    const items = v('incluye').split(/\n|\s+[-–·|]\s+/).map(x => x.trim()).filter(Boolean).slice(0, 5);
     const titulo = v('titulo').trim();
     if (items.length && titulo) {
       ctx.font = script(65.2 * ls); ctx.textAlign = 'left';

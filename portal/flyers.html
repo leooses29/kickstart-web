@@ -472,7 +472,7 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
         Object.entries(P.ia).forEach(([dato, idCampo]) => {
           const el = document.getElementById('c-' + idCampo); if (!el || r[dato] == null) return;
           if (el.tagName === 'SELECT') { if (r[dato] && [...el.options].some(o => o.value === r[dato])) el.value = r[dato]; }
-          else el.value = r[dato];
+          else el.value = (P.iaLineas || []).includes(idCampo) ? String(r[dato]).split(/\s+[-–·|]\s+/).map(x => x.trim()).filter(Boolean).join('\n') : r[dato];
         });
         CAMPOS.forEach(limitar); redraw();
         const li = a => a.map(x => `<li>${esc(x)}</li>`).join('');
