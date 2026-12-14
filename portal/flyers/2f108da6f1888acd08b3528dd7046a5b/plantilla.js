@@ -6,7 +6,7 @@
    y el logo violeta "aterrizar · Sucursal Oliva".
    Tipografías del PSD: Gilroy (Heavy y Medium) y Travellia. El PSD usa Gilroy Bold en la lista y la fecha: acá va en
    Heavy hasta tener su .woff2 (subirlo y sumarlo a "fuentes" con weight 700, y cambiar BOLD abajo).
-   Logo y caja del precio son capas del PSD. logo.png (blanco) queda para la Secuencia de historias.
+   Logo y caja del precio son capas del PSD; logo-blanco.png es el violeta recoloreado (opción "Color del logo"). logo.png (blanco, más chico) queda para la Secuencia de historias.
    Contrato con flyers.html: ver la plantilla de GF Travel. */
 window.PlantillaFlyer = {
   archivo: 'flyer',
@@ -19,7 +19,7 @@ window.PlantillaFlyer = {
     { family: 'Gilroy AO', weight: 900, file: 'gilroy-heavy.woff2' },
     { family: 'Travellia AO', weight: 400, file: 'travellia.woff2' }
   ],
-  imagenes: { logo: 'logo-violeta.png', caja: 'precio-caja.png' },
+  imagenes: { logo: 'logo-violeta.png', logoBlanco: 'logo-blanco.png', caja: 'precio-caja.png' },
   muestra: { file: 'foto-muestra.jpg', ox: 0, oy: 0 },
 
   secciones: [
@@ -36,6 +36,9 @@ window.PlantillaFlyer = {
       { id: 'moneda', label: 'Moneda', tipo: 'select', opciones: ['usd', 'ars', '$', 'eur'], valor: 'usd', medio: true },
       { id: 'precio', label: 'Precio', max: 10, hint: 'Solo el número. Si hay varios, el más bajo.', valor: '899' },
       { id: 'base', label: 'Aclaración', max: 28, valor: 'por persona - base doble' }
+    ]},
+    { titulo: 'Logo', campos: [
+      { id: 'colorLogo', label: 'Color del logo', tipo: 'botones', opciones: ['Violeta', 'Blanco'], valor: 'Violeta', hint: 'Blanco para fotos oscuras o con mucho color atrás del logo.' }
     ]}
   ],
   // Qué campo completa cada dato del ordenador de información (IA)
@@ -179,10 +182,11 @@ window.PlantillaFlyer = {
       }
     }
 
-    // 6. Logo violeta con su resplandor claro
-    const G = L.logo, lw = 582 * G.s, lh = 153 * G.s;
-    ctx.shadowColor = 'rgba(230,230,232,.48)'; ctx.shadowBlur = 9 * G.s; ctx.shadowOffsetX = -8.7 * G.s; ctx.shadowOffsetY = 5 * G.s;
-    ctx.drawImage(h.img.logo, cuadrado ? (W - lw) / 2 : 251, G.y, lw, lh);
+    // 6. Logo violeta con su resplandor claro, o blanco (mismo logo recoloreado) con una sombra oscura suave
+    const G = L.logo, lw = 582 * G.s, lh = 153 * G.s, blanco = v('colorLogo') === 'Blanco';
+    if (blanco) { ctx.shadowColor = 'rgba(11,11,13,.45)'; ctx.shadowBlur = 12 * G.s; ctx.shadowOffsetX = -2.6 * G.s; ctx.shadowOffsetY = 2 * G.s; }
+    else { ctx.shadowColor = 'rgba(230,230,232,.48)'; ctx.shadowBlur = 9 * G.s; ctx.shadowOffsetX = -8.7 * G.s; ctx.shadowOffsetY = 5 * G.s; }
+    ctx.drawImage(blanco ? h.img.logoBlanco : h.img.logo, cuadrado ? (W - lw) / 2 : 251, G.y, lw, lh);
     sinSombra();
   }
 };
