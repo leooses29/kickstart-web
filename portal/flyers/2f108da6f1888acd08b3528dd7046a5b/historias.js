@@ -1,7 +1,7 @@
 /* Plantilla de la Secuencia de historias (1080×1920) de Aterrizar sucursal Oliva, con la estética de su flyer.
    Vive en la misma carpeta que plantilla.js (el flyer) y usa su mismo logo y tipografía (Gilroy).
    La carga y usa portal/historias.html. Contrato: ver la plantilla de historias de GF Travel.
-   tema() junta lo propio de la agencia (colores, frase con rayitas, curva amarilla, zócalo violeta); dibujar() es la
+   tema() junta lo propio de la agencia (colores, frase con rayitas, curva amarilla, logo al pie); dibujar() es la
    estructura común de las 3 historias: hook, información del paquete (sin precio: el precio va solo en el flyer) y
    llamado a la acción. */
 window.PlantillaHistorias = {
@@ -46,12 +46,11 @@ window.PlantillaHistorias = {
       items: its => its.map(t => t.replace(/\s*\/\s*/g, ' ').trim()),
       tituloIncluye: (u, x, y) => { spacing(6); ctx.font = u.font(900, 34); ctx.fillStyle = C.hi; ctx.textAlign = 'left'; ctx.fillText('EL PAQUETE INCLUYE', x, y); spacing(0); },
       boton: (u, t, cx, y) => u.pill(t, cx, y, 54, C.accent, C.accentText, 820, 52).h,
-      // Zócalo violeta con la línea amarilla y el logo de la sucursal, como el pie del flyer
+      // Pie sin zócalo (dic 2026): solo el logo blanco de la sucursal, con una sombra suave para que se lea sobre la foto
       pie: () => {
-        const curva = () => { ctx.beginPath(); ctx.moveTo(0, 1762); ctx.quadraticCurveTo(267, 1693, 540, 1726); ctx.quadraticCurveTo(808, 1758, 1080, 1794); };
-        curva(); ctx.lineTo(1080, 1920); ctx.lineTo(0, 1920); ctx.closePath(); ctx.fillStyle = '#30055B'; ctx.fill();
-        curva(); ctx.strokeStyle = C.hi; ctx.lineWidth = 10; ctx.lineCap = 'butt'; ctx.stroke();
-        const lg = h.img.logo, w = 340; ctx.drawImage(lg, 540 - w / 2, 1762, w, w * lg.height / lg.width);
+        const lg = h.img.logo, w = 340;
+        ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 2;
+        ctx.drawImage(lg, 540 - w / 2, 1745, w, w * lg.height / lg.width); ctx.restore();
       }
     };
   },
