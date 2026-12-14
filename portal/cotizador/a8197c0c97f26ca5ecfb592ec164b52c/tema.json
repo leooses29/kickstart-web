@@ -36,7 +36,6 @@
   "alias": "planisferio-sv",
   "neutro": true,
   "antesDeReservar": {
-    "titulo": "Información importante antes de reservar",
     "items": [
       "El día del viaje, cada pasajero debe presentarse en el aeropuerto 5 horas antes del horario indicado en su ticket.",
       "La agencia no realiza el check-in: cada pasajero debe hacerlo personalmente 24 horas antes de cada vuelo (ida y regreso). Si la web de la aerolínea no funciona, deberá hacerlo en el aeropuerto.",

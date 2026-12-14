@@ -120,15 +120,21 @@ h1{font-size:clamp(32px,9vw,52px)}.amp{color:var(--amp,var(--p))}
 .cta{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .cond{font-size:12px;color:var(--mute);margin-top:16px;white-space:pre-line}
 /* "Antes de reservar" (tema.antesDeReservar en el tema.json): tips y políticas propias de la agencia, lista numerada */
-.adr{margin-top:22px;border:1px solid var(--line);border-radius:22px;padding:14px 16px;background:var(--card)}
-.adr h2{font-size:17px;margin:0 0 8px}
+.adr{margin-top:22px}
+.adr summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--a);color:var(--on-a);border-radius:18px;padding:16px 18px;font-size:16px;font-weight:800;line-height:1.3;box-shadow:0 6px 18px color-mix(in srgb,var(--a) 25%,transparent)}
+.adr summary::-webkit-details-marker{display:none}
+.adr summary .ch{flex:none;width:30px;height:30px;border-radius:50%;background:color-mix(in srgb,var(--on-a) 18%,transparent);display:grid;place-items:center;font-size:16px;transition:transform .2s}
+.adr[open] summary .ch{transform:rotate(180deg)}
+.adr[open] summary{border-radius:18px 18px 0 0;box-shadow:none}
+.adr .cuerpo{border:1px solid var(--line);border-top:0;border-radius:0 0 18px 18px;padding:6px 16px 10px;background:var(--card)}
 .adr ol{margin:0;padding:0;list-style:none;counter-reset:adr}
-.adr li{counter-increment:adr;display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;font-size:13px;line-height:1.45;padding:6px 0;border-top:1px solid var(--line)}
+.adr li{counter-increment:adr;display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;font-size:13px;line-height:1.45;padding:7px 0;border-top:1px solid var(--line)}
 .adr li:first-child{border-top:0}
 .adr li::before{content:counter(adr);width:22px;height:22px;border-radius:50%;background:var(--a);color:var(--on-a);font-size:11px;font-weight:700;display:grid;place-items:center;margin-top:1px}
-.compacta .adr{margin-top:14px;padding:12px;border-radius:18px}
+.compacta .adr{margin-top:14px}
+.compacta .adr summary{padding:13px 14px;font-size:14.5px}
 .compacta .adr li{font-size:11.5px;padding:4px 0}
-@media print{.adr li{break-inside:avoid}}
+@media print{.adr li{break-inside:avoid}.adr summary .ch{display:none}}
 footer{text-align:center;padding:26px 16px 14px;color:var(--mute);font-size:12px}
 footer img{height:36px;margin-bottom:6px}
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.06);padding:9px 16px calc(9px + env(safe-area-inset-bottom))}
@@ -343,7 +349,7 @@ footer img{height:36px;margin-bottom:6px}
       <p>¿${plural ? 'Quieren' : 'Querés'} ajustar algo o ${plural ? 'tienen' : 'tenés'} dudas? ${plural ? 'Escríbanme' : 'Escribime'} y lo vemos juntos.</p>
       <div class="cta"><a class="btn wa js-wa" href="#" target="_blank" rel="noopener">${WA}Hablemos por WhatsApp</a></div></section>`;
     const adrT = tema.antesDeReservar || {}, adrI = (adrT.items || []).filter(Boolean);
-    const adr = adrI.length ? `<section class="adr"><h2>${esc(adrT.titulo || 'Información importante antes de reservar')}</h2><ol>${adrI.map(x => `<li><span>${esc(x)}</span></li>`).join('')}</ol></section>` : '';
+    const adr = adrI.length ? `<details class="adr"><summary><span>${esc(adrT.titulo || 'Información que ' + (plural ? 'necesitan' : 'necesitás') + ' saber antes de reservar')}</span><span class="ch" aria-hidden="true">▾</span></summary><div class="cuerpo"><ol>${adrI.map(x => `<li><span>${esc(x)}</span></li>`).join('')}</ol></div></details>` : '';
     const vig = d.vigencia ? new Date(d.vigencia + 'T23:59:00-03:00') : null;
     const cond = [d.condiciones, tema.condiciones, vig ? 'Propuesta válida hasta el ' + vig.toLocaleDateString('es-AR', { day: 'numeric', month: 'long', timeZone: 'America/Argentina/Buenos_Aires' }) + '.' : ''].filter(Boolean).map(esc).join('\n');
 
@@ -378,6 +384,9 @@ footer img{height:36px;margin-bottom:6px}
     }));
     // ver sin internet: PDF (imprimir) o un archivo HTML con las fotos adentro
     $('.js-pdf').addEventListener('click', () => { ev('descarga', 'pdf'); window.print(); });
+    // En el PDF la info de "antes de reservar" sale siempre desplegada; después vuelve como estaba
+    addEventListener('beforeprint', () => document.querySelectorAll('details.adr:not([open])').forEach(x => { x.open = true; x.dataset.cerrar = '1'; }));
+    addEventListener('afterprint', () => document.querySelectorAll('details.adr[data-cerrar]').forEach(x => { x.open = false; delete x.dataset.cerrar; }));
     $('.js-html').addEventListener('click', () => descargarHTML(d));
     $$('.opt input').forEach(x => x.addEventListener('change', () => { set(+x.value); ev('tarifa', (tarifas[+x.value] || {}).nombre || ''); }));
     $$('.js-wa').forEach(a => a.addEventListener('click', () => ev('whatsapp', '', true)));
