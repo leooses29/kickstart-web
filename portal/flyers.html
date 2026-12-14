@@ -132,7 +132,7 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
       <div class="fl-prev">
         <div class="fmts js-fmts" role="group" aria-label="Formato" hidden></div>
         <div class="stage js-stage"><canvas class="js-cv"></canvas></div>
-        <div class="tip">Arrastrá la foto o el video sobre el flyer para encuadrarlo. También podés soltar una foto o un video encima.</div>
+        <div class="tip">Arrastrá la foto o el video sobre el flyer para encuadrarlo. También podés soltar una foto o un video encima, o pegar una imagen con Ctrl+V.</div>
         <button type="button" class="btn btn-primary js-bajar">Descargar PNG</button>
         <button type="button" class="btn btn-ghost sm js-bajar-todo" style="width:min(100%,440px); justify-content:center;" hidden>Descargar todos los formatos</button>
         <button type="button" class="btn btn-ghost sm js-drive" style="width:min(100%,440px); justify-content:center;" hidden>Guardar en Paquetes vigentes (Drive)</button>
@@ -406,6 +406,15 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
   stage.addEventListener('wheel', e => { e.preventDefault(); vw.zoom = Math.max(1, Math.min(3, vw.zoom - e.deltaY * 0.001)); $('#aj-zoom').value = vw.zoom; redraw(); }, { passive: false });
   stage.addEventListener('dragover', e => e.preventDefault());
   stage.addEventListener('drop', e => { e.preventDefault(); setFondo(e.dataTransfer.files[0]); });
+  // Ctrl+V / Cmd+V: una imagen copiada pasa a ser el fondo (salvo que se pegue dentro del cuadro de la IA)
+  document.addEventListener('paste', e => {
+    if (e.target.closest && e.target.closest('.js-ia')) return;
+    const dt = e.clipboardData; if (!dt) return;
+    let f = [...(dt.files || [])].find(x => /^(image|video)\//.test(x.type));
+    if (!f) { const it = [...(dt.items || [])].find(x => x.kind === 'file' && /^(image|video)\//.test(x.type)); f = it && it.getAsFile(); }
+    if (!f) return;
+    e.preventDefault(); setFondo(f);
+  });
 
   // 5. Ordenar la información con IA (texto, imagen o PDF) y completar los campos
   if (P.ia) {

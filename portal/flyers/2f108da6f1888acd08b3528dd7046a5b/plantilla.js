@@ -44,7 +44,8 @@ window.PlantillaFlyer = {
   ajustes: [
     { id: 'tamDestino', label: 'Tamaño del destino', hint: 'agrandá los destinos cortos o achicá los largos', min: 0.7, max: 1.6, step: 0.01, valor: 1 },
     { id: 'altura', label: 'Altura del título', hint: 'más a la derecha = más abajo', min: -150, max: 150, step: 1, valor: 0 },
-    { id: 'alturaInfo', label: 'Altura de la info del paquete', hint: '"Incluye:" y sus servicios; más a la derecha = más abajo', min: -250, max: 250, step: 1, valor: 0 }
+    { id: 'alturaInfo', label: 'Altura de la info del paquete', hint: '"Incluye:" y sus servicios; más a la derecha = más abajo', min: -250, max: 250, step: 1, valor: 0 },
+    { id: 'alturaPrecio', label: 'Altura del "Reservá Hoy" y el precio', hint: 'más a la derecha = más abajo', min: -250, max: 250, step: 1, valor: 0 }
   ],
 
   dibujar(ctx, h) {
@@ -66,6 +67,7 @@ window.PlantillaFlyer = {
       ctx.fillStyle = relleno; ctx.fillText(t, x, y);
     };
     const cuadrado = h.formato === 'cuadrado';
+    const dyP = h.n('alturaPrecio') * (cuadrado ? .6 : 1);   // mueve juntos el "Reservá Hoy" y la caja del precio
     // Medidas de cada formato (historia = PSD). s = escala de cada bloque.
     const L = cuadrado ? {
       top: { s: .62, cx: 540, base: 245, minTop: 30 },
@@ -147,7 +149,7 @@ window.PlantillaFlyer = {
     if (cta) {
       const R = L.cta;
       let fz = 87.5 * R.s; const cw = ancho(cta, script(fz)); if (cw > 520 * R.s) fz *= 520 * R.s / cw;
-      ctx.save(); ctx.translate(R.x, R.y); ctx.rotate(-6 * Math.PI / 180);
+      ctx.save(); ctx.translate(R.x, R.y + dyP); ctx.rotate(-6 * Math.PI / 180);
       ctx.font = script(fz); ctx.textAlign = 'center';
       conTrazo(cta, 0, 0, C.violeta, '#F0F2F4', 6 * R.s);
       ctx.restore();
@@ -156,7 +158,7 @@ window.PlantillaFlyer = {
     // 5. Caja verde con el precio (sale del borde derecho; si el número es largo, la caja se estira hacia la izquierda)
     const p = v('precio').trim();
     if (p) {
-      const P = L.precio, ps = P.s, mon = v('moneda');
+      const P = { ...L.precio, y: L.precio.y + dyP }, ps = P.s, mon = v('moneda');
       let nz = 107.6 * ps, mz = 78.2 * ps;
       let wn = ancho(p + ' ', font(900, nz)), wm = ancho(mon, font(900, mz));
       const maxP = 470 * ps;
