@@ -253,6 +253,7 @@
   function tarjetaGuion(g, conBoton = true) {
     cssGuiones();
     const r = g.salida || {}, ok = g.estado === 'grabado';
+    guionesTarjeta[g.id] = g;
     const lineas = (r.guion || []).map(l => `<div class="t">${esc(l.tiempo)}</div><div>${esc(l.texto)}${l.edicion ? `<div class="e">Edición: ${esc(l.edicion)}</div>` : ''}</div>`).join('');
     const alts = (r.hooksAlternativos || []).map(h => `<div>· ${esc(h.hook)}</div>`).join('');
     return `<details class="kg" data-kg="${esc(g.id)}"><summary><b>${esc(g.titulo || g.destino || 'Guion')}</b><span class="kg-st ${ok ? 'ok' : ''}">${ok ? 'Grabado ✓' : 'Para grabar'}</span></summary>
@@ -261,7 +262,10 @@
         ${lineas ? `<div><div class="kg-sub">Guion para leer a cámara</div><div class="kg-l">${lineas}</div></div>` : ''}
         ${alts ? `<div><div class="kg-sub">Otros hooks posibles</div><div style="font-size:14px;line-height:1.5">${alts}</div></div>` : ''}
         ${r.copy ? `<div><div class="kg-sub">Copy del anuncio</div><div class="kg-copy">${esc(r.copy)}</div></div>` : ''}
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
         ${conBoton ? `<button type="button" class="kg-btn ${ok ? 'alt' : ''}" data-kg-grabado="${esc(g.id)}" data-v="${ok ? 0 : 1}">${ok ? 'Marcar como pendiente' : 'Ya lo grabé'}</button>` : ''}
+        <button type="button" class="kg-btn alt" data-kg-pdf="${esc(g.id)}">Descargar PDF</button>
+        </div>
       </div></details>`;
   }
   // Mensaje para avisarle a la agencia por WhatsApp (sin número: WhatsApp pregunta a quién mandarlo)
@@ -271,5 +275,130 @@
     return 'https://wa.me/?text=' + encodeURIComponent(txt);
   }
 
-  window.Portal = { claveKickstart, recordarClaveKickstart, apiKickstart, apiGuiones, tarjetaGuion, avisoWhatsApp, nombreMes, sidebar, tieneFlyer, tieneHistorias, tieneCotizador, traspaso, urlSegura, esc, abrir, abrirArchivo, ingresar, guardar, leer, salir, requerirSesion, soloAnuncios, normUsuario, idUsuario };
+  // --- Guion en PDF (jsPDF se carga recién al primer clic) ---
+  const JSPDF_URL = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+  let jspdfCarga = null;
+  function cargarJsPDF() {
+    if (window.jspdf && window.jspdf.jsPDF) return Promise.resolve(window.jspdf.jsPDF);
+    if (!jspdfCarga) jspdfCarga = new Promise((ok, mal) => {
+      const sc = document.createElement('script'); sc.src = JSPDF_URL; sc.async = true;
+      sc.onload = () => window.jspdf && window.jspdf.jsPDF ? ok(window.jspdf.jsPDF) : mal(new Error('jspdf'));
+      sc.onerror = () => { jspdfCarga = null; mal(new Error('jspdf')); };
+      document.head.appendChild(sc);
+    });
+    return jspdfCarga;
+  }
+  async function logoPNG() {
+    try {
+      const r = await fetch('../images/logo-2026/kickstart-logo-negro.png'); if (!r.ok) return null;
+      const b = await r.blob();
+      return await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = () => ok(null); fr.readAsDataURL(b); });
+    } catch (e) { return null; }
+  }
+  // Las tipografías estándar del PDF solo tienen letras latinas: se sacan emojis y símbolos raros
+  const CP1252 = '€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ';
+  function limpiarPDF(t) {
+    return String(t == null ? '' : t).normalize('NFC').replace(/[​-‍️]/g, '')
+      .replace(/[^\n\t\x20-\x7E\xA0-\xFF]/gu, c => CP1252.includes(c) ? c : '').split('\n').map(l => l.trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
+  function nombreArchivo(t) {
+    const base = String(t || 'Guion').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9 _.-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    return 'Guion ' + (base || 'para anuncio') + '.pdf';
+  }
+  // r = resultado del generador {titulo, duracionSegundos, hookPrincipal, guion[], hooksAlternativos[], copy}
+  function dibujarGuionPDF(jsPDF, r, op = {}) {
+    const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+    const W = 210, H = 297, M = 18, AN = W - 2 * M, PIE = 6;
+    const NEGRO = [10, 10, 10], GRIS = [110, 110, 110], AMA = [255, 193, 7], LINEA = [225, 225, 225];
+    let y = 0;
+    const color = c => doc.setTextColor(c[0], c[1], c[2]);
+    const fuente = (estilo, tam) => { doc.setFont('helvetica', estilo); doc.setFontSize(tam); };
+    const alto = tam => tam * 0.3528 * 1.32;   // alto de línea en mm
+    const lineas = (t, ancho) => doc.splitTextToSize(limpiarPDF(t), ancho);
+    const cabecera = () => { doc.setFillColor(AMA[0], AMA[1], AMA[2]); doc.rect(0, 0, W, 3, 'F'); };
+    const nuevaPagina = () => { doc.addPage(); cabecera(); y = M; };
+    const lugar = h => { if (y + h > H - M - PIE) nuevaPagina(); };
+    const seccion = t => {
+      lugar(14); y += 3;
+      fuente('bold', 8.5); color(GRIS); doc.setCharSpace(0.4); doc.text(limpiarPDF(t).toUpperCase(), M, y); doc.setCharSpace(0);
+      y += 2.5; doc.setDrawColor(LINEA[0], LINEA[1], LINEA[2]); doc.setLineWidth(0.3); doc.line(M, y, M + AN, y); y += 5;
+    };
+    const parrafo = (t, estilo, tam, c, x = M, ancho = AN) => {
+      fuente(estilo, tam); color(c);
+      lineas(t, ancho).forEach(l => { lugar(alto(tam)); doc.text(l, x, y + alto(tam) * 0.72); y += alto(tam); });
+    };
+
+    cabecera(); y = M;
+    if (op.logo) { try { doc.addImage(op.logo, 'PNG', W - M - 34, M - 4, 34, 34 * 643 / 2400); } catch (e) {} }
+    fuente('bold', 9); color([150, 115, 0]); doc.setCharSpace(0.5);
+    doc.text(('Guion para anuncio' + (r.duracionSegundos ? ' · ' + limpiarPDF(r.duracionSegundos) + ' s' : '')).toUpperCase(), M, y + 3);
+    doc.setCharSpace(0); y += 9;
+    parrafo(r.titulo || op.destino || 'Guion', 'bold', 20, NEGRO, M, AN - 40);
+    const sub = [op.agencia, op.destino && op.destino !== r.titulo ? op.destino : '', op.fecha || new Date().toLocaleDateString('es-AR')].map(limpiarPDF).filter(Boolean).join('  ·  ');
+    y += 1; parrafo(sub, 'normal', 9.5, GRIS); y += 3;
+
+    // Hook principal en un recuadro amarillo suave
+    seccion('Hook principal');
+    fuente('bold', 14); const hl = lineas(r.hookPrincipal || '', AN - 12), hh = hl.length * alto(14) + 9;
+    lugar(hh);
+    doc.setFillColor(255, 246, 214); doc.rect(M, y, AN, hh, 'F'); doc.setFillColor(AMA[0], AMA[1], AMA[2]); doc.rect(M, y, 1.6, hh, 'F');
+    color(NEGRO); hl.forEach((l, i) => doc.text(l, M + 7, y + 4.5 + alto(14) * (i + 0.72)));
+    y += hh + 2;
+
+    // Guion por bloques: tiempo a la izquierda, texto y nota de edición a la derecha
+    if ((r.guion || []).length) {
+      seccion('Guion para leer a cámara');
+      const COL = 24, X2 = M + COL, A2 = AN - COL;
+      r.guion.forEach((g, i) => {
+        fuente('normal', 11.5); const tl = lineas(g.texto, A2);
+        fuente('italic', 9); const el = g.edicion ? lineas('Edición: ' + g.edicion, A2) : [];
+        const h = tl.length * alto(11.5) + el.length * alto(9) + (el.length ? 1.5 : 0) + 6;
+        lugar(Math.min(h, 60));
+        if (i) { doc.setDrawColor(LINEA[0], LINEA[1], LINEA[2]); doc.line(M, y, M + AN, y); }
+        y += 3;
+        fuente('bold', 9.5); color([150, 115, 0]); doc.text(limpiarPDF(g.tiempo), M, y + alto(11.5) * 0.72);
+        fuente('normal', 11.5); color(NEGRO);
+        tl.forEach(l => { lugar(alto(11.5)); doc.text(l, X2, y + alto(11.5) * 0.72); y += alto(11.5); });
+        if (el.length) { y += 1.5; fuente('italic', 9); color(GRIS); el.forEach(l => { lugar(alto(9)); doc.text(l, X2, y + alto(9) * 0.72); y += alto(9); }); }
+        y += 3;
+      });
+    }
+
+    if ((r.hooksAlternativos || []).length) {
+      seccion('Hooks alternativos');
+      r.hooksAlternativos.forEach((h, i) => {
+        lugar(12);
+        if (h.formula) { parrafo(h.formula, 'bold', 8, GRIS); y += 0.5; }
+        parrafo((i + 1) + '.  ' + (h.hook || ''), 'normal', 11, NEGRO);
+        y += 3;
+      });
+    }
+
+    if (r.copy) { seccion('Copy para el anuncio'); parrafo(r.copy, 'normal', 10.5, NEGRO); }
+
+    // Pie con número de página
+    const n = doc.getNumberOfPages();
+    for (let p = 1; p <= n; p++) {
+      doc.setPage(p); fuente('normal', 8); color([160, 160, 160]);
+      doc.text('Hecho con el Portal de Agencias de Kickstart Marketing · kickstartmarketing.com.ar', M, H - 10);
+      if (n > 1) doc.text(p + ' / ' + n, W - M, H - 10, { align: 'right' });
+    }
+    return doc;
+  }
+  async function guionPDF(r, op = {}) {
+    const [jsPDF, logo] = await Promise.all([cargarJsPDF(), logoPNG()]);
+    dibujarGuionPDF(jsPDF, r, { ...op, logo }).save(nombreArchivo(r.titulo || op.destino));
+  }
+  // Botón "Descargar PDF" de las tarjetas de guion (sirve en Guiones para anuncios y en Planificación)
+  const guionesTarjeta = {};
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-kg-pdf]'); if (!b) return;
+    const g = guionesTarjeta[b.dataset.kgPdf]; if (!g) return;
+    const t = b.textContent; b.disabled = true; b.textContent = 'Armando PDF…';
+    try { const s = leer() || {}; await guionPDF(g.salida || {}, { agencia: s.nombre || '', destino: g.destino || '' }); b.textContent = t; }
+    catch (er) { b.textContent = 'No se pudo armar el PDF'; setTimeout(() => { b.textContent = t; }, 2500); }
+    b.disabled = false;
+  });
+
+  window.Portal = { guionPDF, dibujarGuionPDF, claveKickstart, recordarClaveKickstart, apiKickstart, apiGuiones, tarjetaGuion, avisoWhatsApp, nombreMes, sidebar, tieneFlyer, tieneHistorias, tieneCotizador, traspaso, urlSegura, esc, abrir, abrirArchivo, ingresar, guardar, leer, salir, requerirSesion, soloAnuncios, normUsuario, idUsuario };
 })();

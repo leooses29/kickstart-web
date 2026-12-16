@@ -286,6 +286,7 @@
       ${r.datosFaltantes.length ? `<div class="aviso"><b>Para mejorarlo, sumá:</b> ${r.datosFaltantes.map(esc).join(' · ')}</div>` : ''}
       <div class="acciones">
         <button type="button" class="btn btn-primary sm js-copiar" style="min-height:44px;">Copiar guion completo</button>
+        <button type="button" class="btn btn-ghost sm js-pdf" style="min-height:44px;">Descargar PDF</button>
         <button type="button" class="btn btn-ghost sm js-otra js-usa-credito" style="min-height:44px;">Otra versión · 1 crédito</button>
       </div>
       <div>
@@ -304,6 +305,12 @@
       <div class="js-ks"></div>`;
     if (creditos) pintarCreditos(creditos);
     $('.js-copiar').onclick = e => copiar(textoGuion(r), e.currentTarget);
+    $('.js-pdf').onclick = async e => {
+      const b = e.currentTarget, t = b.textContent; b.disabled = true; b.textContent = 'Armando PDF…';
+      try { await Portal.guionPDF(r, { agencia: s.nombre || '', destino: (actual.form || {}).destino || '' }); b.textContent = t; }
+      catch (er) { b.textContent = 'No se pudo armar el PDF'; setTimeout(() => { b.textContent = t; }, 2500); }
+      b.disabled = false;
+    };
     document.querySelectorAll('.js-copia-hook').forEach(b => b.onclick = e => copiar(r.hooksAlternativos[+b.dataset.i].hook, e.currentTarget));
     $('.js-otra').onclick = () => generar({ baseId: actual.id, ajuste: '' });
     $('.js-ajuste').onsubmit = e => { e.preventDefault(); const v = e.target.ajuste.value.trim(); if (v) generar({ baseId: actual.id, ajuste: v }); };
