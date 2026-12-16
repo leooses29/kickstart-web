@@ -15,6 +15,8 @@ export const CARPETAS_PAQUETES = {
   '9ea9149520c2a3cfcaf7bf2a1f3708d6': '1Onw3IgLDhtyzBIWEU7_1jAfJN19oXOEq',
   // Planisferio Villa María → Paquetes vigentes
   e1704fcbafed40ad402a76382fb80659: '18xeZoaqHyChDOROw8YgeLsVf7BU6Mg0D',
+  // Planisferio San Vicente → San Vicente / Paquetes vigentes
+  a8197c0c97f26ca5ecfb592ec164b52c: '1_eFacXUauzS6Vy2xXxcL7nSqxi5wqa9c',
 };
 
 // Banco de fondos de Kickstart (Drive → "Banco de fondos Kickstart"): una subcarpeta por destino y una "General".
