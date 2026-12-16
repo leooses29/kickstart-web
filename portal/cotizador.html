@@ -202,7 +202,7 @@ textarea{resize:vertical;}
           <input type="file" class="js-file-foto" accept="image/*" multiple hidden>
           <div class="us-grid js-us-grid"></div>
           <button type="button" class="mini js-us-mas" hidden>Ver más fotos</button>
-          <div class="hint js-us-msg">Tocá una foto de la búsqueda para sumarla a la galería. En inglés suele haber más resultados.</div>
+          <div class="hint js-us-msg">Tocá una foto de la búsqueda para sumarla a la galería, o copiá una foto y pegala con Ctrl+V. En inglés suele haber más resultados.</div>
         </div>
 
         <div class="sec"><div class="sec-t">5 · Recorrido <button type="button" class="mini js-add" data-add="ruta">+ Parada</button></div><div class="js-ruta" style="display:flex; flex-direction:column; gap:8px;"></div></div>
@@ -473,14 +473,24 @@ textarea{resize:vertical;}
   // subir: se achica en el navegador (máx. 1600 px) antes de mandarla
   const achicar = f => new Promise((ok, mal) => { const im = new Image(); im.onload = () => { const k = Math.min(1, 1600 / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', 0.82).split(',')[1]); }; im.onerror = mal; im.src = URL.createObjectURL(f); });
   $('.js-subir-foto').onclick = () => { destinoFoto = null; $('.js-file-foto').multiple = true; $('.js-file-foto').click(); };
-  $('.js-file-foto').onchange = async e => {
-    const files = [...e.target.files].filter(f => f.type.startsWith('image/')).slice(0, 12); e.target.value = '';
+  $('.js-file-foto').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; subirFotos(fs); };
+  // Ctrl+V / Cmd+V fuera del cuadro de la IA y de los campos de texto: la imagen copiada se suma a las fotos del destino
+  document.addEventListener('paste', e => {
+    if (e.target.closest && e.target.closest('.js-ia, input, textarea, [contenteditable="true"]')) return;
+    const dt = e.clipboardData; if (!dt) return;
+    let fs = [...(dt.files || [])].filter(x => x.type.startsWith('image/'));
+    if (!fs.length) fs = [...(dt.items || [])].filter(x => x.kind === 'file' && x.type.startsWith('image/')).map(x => x.getAsFile()).filter(Boolean);
+    if (!fs.length) return;
+    e.preventDefault(); destinoFoto = null; subirFotos(fs.slice(0, 1));
+  });
+  async function subirFotos(lista) {
+    const files = [...lista].filter(f => f.type.startsWith('image/')).slice(0, 12);
     for (const f of files) {
       $('.js-us-msg').textContent = 'Subiendo ' + f.name + '…';
       try { const datos = await achicar(f); const j = await api('/api/cot', { accion: 'foto', tipo: 'image/jpeg', datos }); ponerFoto({ url: j.url, lugar: '', x: 50, y: 50 }); $('.js-us-msg').textContent = 'Foto subida.'; }
       catch (err) { if (err.message !== 'sesion') $('.js-us-msg').textContent = 'No pudimos subir ' + f.name + '. Probá con otra foto.'; }
     }
-  };
+  }
 
   // ---------- IA ----------
   let adjuntos = [];   // { tipo, datos, nombre } · varias capturas o PDF (vuelos, servicios terrestres, hotel…)

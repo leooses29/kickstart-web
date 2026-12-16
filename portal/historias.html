@@ -97,7 +97,7 @@ hr.sep{border:0; border-top:1px solid var(--line); margin:10px 0 0;}
       <form class="card hs-form js-form" novalidate autocomplete="off">
         <div class="paso">Paso 1</div>
         <h2 class="paso-t">El flyer del paquete</h2>
-        <div class="drop js-drop" role="button" tabindex="0"><img class="js-thumb" alt=""><span class="js-drop-t">Tocá o soltá acá el flyer (PNG o JPG), el que está en "Paquetes vigentes".</span></div>
+        <div class="drop js-drop" role="button" tabindex="0"><img class="js-thumb" alt=""><span class="js-drop-t">Tocá, soltá o pegá con Ctrl+V el flyer (PNG o JPG), el que está en "Paquetes vigentes".</span></div>
         <input type="file" class="js-file-flyer" accept="image/*,video/*" hidden>
         <div class="hint" style="margin-top:-6px;">También podés venir directo desde el <a href="flyers.html">Generador de flyers</a> con el botón "Armar secuencia de historias".</div>
         <button type="button" class="btn btn-ghost sm js-leer" hidden>Completar los datos leyendo el flyer · 1 crédito</button>
@@ -152,6 +152,7 @@ hr.sep{border:0; border-top:1px solid var(--line); margin:10px 0 0;}
           <button type="button" class="btn btn-ghost sm js-foto-medio">Otra foto o video para el medio</button>
         </div>
         <input type="file" class="js-file-hook" accept="image/*,video/*" hidden><input type="file" class="js-file-medio" accept="image/*,video/*" hidden>
+        <div class="hint" style="margin-top:-4px;">También podés copiar una foto y pegarla con Ctrl+V (Cmd+V en Mac): va a la historia que tengas con el mouse encima, o al hook.</div>
         <label class="check"><input type="checkbox" id="h-misma" checked> Usar la misma foto o video en la historia del medio</label>
         <label class="check js-sonido" hidden><input type="checkbox" id="h-sonido" checked> Mantener el sonido del video</label>
         <div class="hint js-hint-video" hidden>Las historias con video se descargan como video (hasta 60 segundos cada una). La descarga tarda lo que dura el video: no cambies de pestaña mientras graba.</div>
@@ -369,6 +370,22 @@ hr.sep{border:0; border-top:1px solid var(--line); margin:10px 0 0;}
   $('.js-foto-medio').onclick = () => $('.js-file-medio').click();
   $('.js-file-hook').onchange = e => { ponerFoto(e.target.files[0], 'hook'); e.target.value = ''; };
   $('.js-file-medio').onchange = e => { $('#h-misma').checked = false; ponerFoto(e.target.files[0], 'medio'); e.target.value = ''; };
+  // Ctrl+V / Cmd+V: pegar una imagen o video copiado. Va a la historia que tenga el mouse encima;
+  // si no hay ninguna, al flyer (si todavía no se cargó) o al hook. En los campos de texto se pega texto normal.
+  let tarjetaMouse = null;
+  tarjetas.forEach(t => { t.el.addEventListener('mouseenter', () => { tarjetaMouse = t; }); t.el.addEventListener('mouseleave', () => { if (tarjetaMouse === t) tarjetaMouse = null; }); });
+  document.addEventListener('paste', e => {
+    if (e.target.closest && e.target.closest('input, textarea, [contenteditable="true"]')) return;
+    const dt = e.clipboardData; if (!dt) return;
+    let f = [...(dt.files || [])].find(x => /^(image|video)\//.test(x.type));
+    if (!f) { const it = [...(dt.items || [])].find(x => x.kind === 'file' && /^(image|video)\//.test(x.type)); f = it && it.getAsFile(); }
+    if (!f) return;
+    e.preventDefault();
+    const tipo = tarjetaMouse ? tarjetaMouse.tipo : (flyer ? 'hook' : 'flyer');
+    if (tipo === 'flyer') { ponerFlyer(f); return; }
+    if (tipo === 'hook') { ponerFoto(f, 'hook'); $('.js-msg').textContent = 'Foto pegada en el hook.'; return; }
+    $('#h-misma').checked = false; ponerFoto(f, 'medio'); $('.js-msg').textContent = 'Foto pegada en la historia del medio.';
+  });
 
   const segmento = (sel, clave, alCambiar) => document.querySelectorAll(sel + ' button').forEach(b => b.onclick = () => {
     document.querySelectorAll(sel + ' button').forEach(x => x.setAttribute('aria-pressed', x === b)); st[clave] = b.dataset.v; alCambiar && alCambiar(); redibujar();
