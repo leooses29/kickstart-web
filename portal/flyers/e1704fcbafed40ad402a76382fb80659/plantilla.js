@@ -38,7 +38,7 @@ window.PlantillaFlyer = {
     { id: 'tamPrecio', label: 'Tamaño del precio', hint: 'agranda o achica toda la tarjeta de precio', min: 0.6, max: 1.4, step: 0.01, valor: 1 },
     { id: 'altura', label: 'Altura de la tarjeta de precio', hint: 'se mueve por toda la imagen: más a la derecha = más abajo', min: -700, max: 900, step: 1, valor: 60 },
     { id: 'bloqueAbajo', label: 'Altura de servicios y logo', hint: 'más a la izquierda = más arriba', min: -350, max: 120, step: 1, valor: 0 },
-    { id: 'sombra', label: 'Sombra detrás del texto de arriba', hint: 'para fotos claras (cielo muy blanco)', min: 0, max: 1, step: 0.01, valor: 0.25 }
+    { id: 'sombra', label: 'Sombra detrás del texto de arriba', hint: 'para fotos claras (cielo muy blanco)', min: 0, max: 1, step: 0.01, valor: 0.15 }
   ],
 
   dibujar(ctx, h) {
@@ -123,7 +123,8 @@ window.PlantillaFlyer = {
     const sb = h.n('sombra');
     if (sb > 0) {
       const g = ctx.createLinearGradient(0, 0, 0, L.destTop + 420);
-      g.addColorStop(0, `rgba(4,40,90,${.5 * sb})`); g.addColorStop(1, 'rgba(4,40,90,0)');
+      // Más intensa (dic 2026): a tope llega a 90 % arriba y se mantiene oscura sobre el destino antes de desvanecerse
+      g.addColorStop(0, `rgba(3,28,66,${.9 * sb})`); g.addColorStop(.55, `rgba(3,28,66,${.6 * sb})`); g.addColorStop(1, 'rgba(3,28,66,0)');
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, L.destTop + 420);
     }
     const gb = ctx.createLinearGradient(0, L.fadeY, 0, H);
