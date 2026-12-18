@@ -187,7 +187,7 @@ textarea{resize:vertical;}
           <div class="g3">
             <div><label for="f-fechas">Fechas</label><input id="f-fechas" data-p="fechasTexto" maxlength="40" placeholder="6 al 21 de mayo"></div>
             <div><label for="f-noches">Noches</label><input id="f-noches" data-p="noches" data-t="num" type="number" min="0" max="120"></div>
-            <div style="display:flex; align-items:end; padding-bottom:10px;"><label class="check"><input type="checkbox" data-p="conVuelos" data-t="bool"> Incluye vuelos</label></div>
+            <div style="display:flex; align-items:end; padding-bottom:10px;"><label class="check"><input type="checkbox" data-p="conVuelos" data-t="bool"> Incluye vuelos</label><label class="check"><input type="checkbox" data-p="conBus" data-t="bool"> Incluye bus</label></div>
           </div>
         </div>
 
@@ -207,7 +207,7 @@ textarea{resize:vertical;}
 
         <div class="sec"><div class="sec-t">5 · Recorrido <button type="button" class="mini js-add" data-add="ruta">+ Parada</button></div><div class="js-ruta" style="display:flex; flex-direction:column; gap:8px;"></div></div>
         <div class="sec"><div class="sec-t">6 · Hoteles <button type="button" class="mini js-add" data-add="hoteles">+ Hotel</button></div><div class="js-hoteles" style="display:flex; flex-direction:column; gap:10px;"></div></div>
-        <div class="sec"><div class="sec-t">7 · Vuelos <button type="button" class="mini js-add" data-add="vuelos">+ Vuelo</button></div><div class="js-vuelos" style="display:flex; flex-direction:column; gap:10px;"></div></div>
+        <div class="sec"><div class="sec-t">7 · Vuelos y bus <button type="button" class="mini js-add" data-add="vuelos">+ Tramo</button></div><div class="hint" style="color:var(--muted); font-size:12.5px; margin:-4px 0 8px;">En cada tramo elegí si es en avión o en bus.</div><div class="js-vuelos" style="display:flex; flex-direction:column; gap:10px;"></div></div>
 
         <div class="sec">
           <div class="sec-t">8 · Qué incluye</div>
@@ -345,7 +345,7 @@ textarea{resize:vertical;}
 
   // ---------- Editor ----------
   const enDias = n => { const d = new Date(Date.now() + n * 864e5 - 3 * 36e5); return d.toISOString().slice(0, 10); };
-  const vacia = () => ({ pasajero: '', pasajeros: 2, titulo: '', frase: '', gancho: '', fechasTexto: '', noches: null, conVuelos: false, destinos: [], fotos: [], ruta: [], hoteles: [], vuelos: [], incluye: [], avisos: [],
+  const vacia = () => ({ pasajero: '', pasajeros: 2, titulo: '', frase: '', gancho: '', fechasTexto: '', noches: null, conVuelos: false, conBus: false, destinos: [], fotos: [], ruta: [], hoteles: [], vuelos: [], incluye: [], avisos: [],
     tarifas: [], condiciones: '', asesor: { nombre: memo('asesor') || '', whatsapp: memo('whatsapp') || '' }, vigencia: enDias(7), fondo: 'blanco' });
   let d = vacia(), idActual = null;
 
@@ -382,7 +382,7 @@ textarea{resize:vertical;}
     if (el.dataset.p === 'asesor.whatsapp') recordar('whatsapp', el.value.replace(/[^\d]/g, ''));
     vista();
   });
-  $('.js-form').addEventListener('change', e => { const el = e.target.closest('[data-p]'); if (el) { poner(el.dataset.p, valor(el)); if (/^hoteles\.\d+\.nombre$/.test(el.dataset.p)) pintar('tarifas'); vista(); } });
+  $('.js-form').addEventListener('change', e => { const el = e.target.closest('[data-p]'); if (el) { poner(el.dataset.p, valor(el)); if (/^hoteles\.\d+\.nombre$/.test(el.dataset.p)) pintar('tarifas'); if (/^vuelos\.\d+\.tipo$/.test(el.dataset.p)) pintar('vuelos'); vista(); } });
 
   // listas (recorrido, hoteles, vuelos, tarifas)
   const inp = (p, label, extra = '') => `<div><label>${label}</label><input data-p="${p}" ${extra}></div>`;
@@ -396,11 +396,11 @@ textarea{resize:vertical;}
       ${inp(`hoteles.${i}.descripcion`, 'Descripción', 'maxlength="200"')}${inp(`hoteles.${i}.web`, 'Link del hotel (opcional)', 'maxlength="300" placeholder="https://…"')}
       <div class="hfoto">${h.foto && h.foto.url ? `<img src="${esc(h.foto.url)}" alt="">` : '<span class="hint">Sin foto</span>'}
         <button type="button" class="mini" data-hfoto-us="${i}">Buscar foto</button><button type="button" class="mini" data-hfoto-subir="${i}">Subir foto</button>${h.foto ? `<button type="button" class="mini del" data-hfoto-quitar="${i}">Quitar foto</button>` : ''}</div></div>`).join('') || '<div class="hint">Sin hoteles.</div>',
-    vuelos: () => d.vuelos.map((v, i) => `<div class="item"><div class="item-h">Vuelo ${i + 1}${quitar('vuelos', i)}</div>
-      <div class="g2">${inp(`vuelos.${i}.titulo`, 'Título', 'maxlength="60" placeholder="Ida · 6 de mayo"')}${inp(`vuelos.${i}.aerolinea`, 'Aerolínea', 'maxlength="50"')}</div>
+    vuelos: () => (d.vuelos.forEach(v => { if (v.tipo !== 'bus') v.tipo = 'avion'; }), d.vuelos).map((v, i) => { const bus = v.tipo === 'bus'; return `<div class="item"><div class="item-h">${bus ? 'Bus' : 'Vuelo'} ${i + 1}${quitar('vuelos', i)}</div>
+      <div class="g3"><div><label>Tipo</label><select data-p="vuelos.${i}.tipo"><option value="avion">Avión</option><option value="bus">Bus</option></select></div>${inp(`vuelos.${i}.titulo`, 'Título', 'maxlength="60" placeholder="Ida · 6 de mayo"')}${inp(`vuelos.${i}.aerolinea`, bus ? 'Empresa de bus' : 'Aerolínea', 'maxlength="50"')}</div>
       ${(v.tramos || []).map((t, j) => `<div class="g4" style="grid-template-columns:70px 1fr 70px 1fr auto; align-items:end;">${inp(`vuelos.${i}.tramos.${j}.sale`, 'Sale', 'maxlength="5" placeholder="00:50"')}${inp(`vuelos.${i}.tramos.${j}.origen`, 'Desde', 'maxlength="30"')}${inp(`vuelos.${i}.tramos.${j}.llega`, 'Llega', 'maxlength="5"')}${inp(`vuelos.${i}.tramos.${j}.destino`, 'Hasta', 'maxlength="30"')}<div>${quitar(`vuelos.${i}.tramos`, j)}</div></div>`).join('')}
       <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><button type="button" class="mini" data-add-tramo="${i}">+ Escala / tramo</button></div>
-      ${inp(`vuelos.${i}.nota`, 'Nota', 'maxlength="160" placeholder="Ej: incluye valija en bodega"')}</div>`).join('') || '<div class="hint">Sin vuelos.</div>',
+      ${inp(`vuelos.${i}.nota`, 'Nota', `maxlength="160" placeholder="${bus ? 'Ej: semicama, sale de la terminal de Córdoba' : 'Ej: incluye valija en bodega'}"`)}</div>`; }).join('') || '<div class="hint">Sin vuelos ni bus.</div>',
     tarifas: () => d.tarifas.map((t, i) => `<div class="item"><div class="item-h">Opción ${i + 1}${quitar('tarifas', i)}</div>
       <div class="g2">${inp(`tarifas.${i}.nombre`, 'Nombre', 'maxlength="50" placeholder="Tarifa reembolsable"')}${inp(`tarifas.${i}.etiqueta`, 'Etiqueta', 'maxlength="24" placeholder="Mejor precio"')}</div>
       <div class="g2">${inp(`tarifas.${i}.detalle`, 'Detalle', 'maxlength="140"')}<div><label>Hotel de esta opción</label><select data-p="tarifas.${i}.hotel" data-t="num"><option value="">Ninguno en particular</option>${d.hoteles.map((h, j) => `<option value="${j}">${esc(h.nombre || 'Hotel ' + (j + 1))}</option>`).join('')}</select></div></div>
@@ -408,7 +408,7 @@ textarea{resize:vertical;}
   };
   function pintar(lista) { const el = $('.js-' + lista); el.innerHTML = PINTA[lista](); cargarCampos(el); }
   const NUEVO = { ruta: () => ({ nombre: '', detalle: '', tipo: 'destino' }), hoteles: () => ({ nombre: '', zona: '', noches: null, fechas: '', regimen: '', descripcion: '', web: '', foto: null }),
-    vuelos: () => ({ titulo: '', aerolinea: '', nota: '', tramos: [{ sale: '', origen: '', llega: '', destino: '', llegaOtroDia: false }] }),
+    vuelos: () => ({ tipo: 'avion', titulo: '', aerolinea: '', nota: '', tramos: [{ sale: '', origen: '', llega: '', destino: '', llegaOtroDia: false }] }),
     tarifas: () => ({ etiqueta: '', nombre: '', detalle: '', precio: null, moneda: (d.tarifas[0] || {}).moneda || 'USD', base: (d.tarifas[0] || {}).base || 'por persona' }) };
   const LIM = { ruta: 6, hoteles: 10, vuelos: 8, tarifas: 12 };
   $$('.js-add').forEach(b => b.onclick = () => { const l = b.dataset.add; if (d[l].length >= LIM[l]) return; d[l].push(NUEVO[l]()); pintar(l); if (l === 'hoteles') pintar('tarifas'); vista(); });

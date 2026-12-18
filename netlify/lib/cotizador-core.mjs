@@ -36,6 +36,7 @@ export function limpiarCotizacion(d = {}) {
     fechasTexto: S(d.fechasTexto, 40),
     noches: N(d.noches, 0, 120),
     conVuelos: B(d.conVuelos),
+    conBus: B(d.conBus),
     destinos: L(d.destinos, 6).map(x => ({ nombre: S(x && x.nombre, 40), pais: S(x && x.pais, 40), noches: N(x && x.noches, 0, 120), busquedaFoto: S(x && x.busquedaFoto, 60) })).filter(x => x.nombre),
     fotos: L(d.fotos, 12).map(foto).filter(Boolean),
     ruta: L(d.ruta, 6).map(x => ({ nombre: S(x && x.nombre, 30), detalle: S(x && x.detalle, 24), tipo: tipoRuta(x && x.tipo) })).filter(x => x.nombre),
@@ -44,6 +45,7 @@ export function limpiarCotizacion(d = {}) {
       regimen: S(x && x.regimen, 40), descripcion: S(x && x.descripcion, 200), web: urlOk(x && x.web), foto: foto(x && x.foto),
     })).filter(x => x.nombre),
     vuelos: L(d.vuelos, 8).map(x => ({
+      tipo: x && x.tipo === 'bus' ? 'bus' : 'avion',
       titulo: S(x && x.titulo, 60), aerolinea: S(x && x.aerolinea, 50), nota: S(x && x.nota, 160),
       tramos: L(x && x.tramos, 4).map(t => ({ sale: hora(t && t.sale), origen: S(t && t.origen, 30), llega: hora(t && t.llega), destino: S(t && t.destino, 30), llegaOtroDia: B(t && t.llegaOtroDia) }))
         .filter(t => t.origen || t.destino),

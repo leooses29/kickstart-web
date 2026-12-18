@@ -27,10 +27,11 @@ Respondé SOLO con un objeto JSON válido, sin texto antes ni después y sin blo
   "noches": 15,                               // total de noches (número) o null
   "pasajeros": 2,                             // si se sabe (base doble = 2), o null
   "conVuelos": true,                          // true si incluye aéreos
+  "conBus": false,                            // true si incluye bus (micro) de larga distancia
   "destinos": [ { "nombre": "Punta Cana", "pais": "República Dominicana", "noches": 6, "busquedaFoto": "Punta Cana beach" } ],
   "ruta": [ { "nombre": "Ezeiza", "detalle": "6 may", "tipo": "salida" }, { "nombre": "Punta Cana", "detalle": "6 noches", "tipo": "destino" }, { "nombre": "Ezeiza", "detalle": "22 may", "tipo": "regreso" } ],
   "hoteles": [ { "nombre": "Iberostar Selection Bávaro", "zona": "Playa Bávaro, Punta Cana", "noches": 6, "fechas": "6 al 12 may", "regimen": "", "descripcion": "" } ],
-  "vuelos": [ { "titulo": "Ida · 6 de mayo", "aerolinea": "Copa Airlines", "nota": "Incluye equipaje de mano y en bodega", "tramos": [ { "sale": "00:50", "origen": "Ezeiza", "llega": "06:08", "destino": "Panamá", "llegaOtroDia": false } ] } ],
+  "vuelos": [ { "tipo": "avion", "titulo": "Ida · 6 de mayo", "aerolinea": "Copa Airlines", "nota": "Incluye equipaje de mano y en bodega", "tramos": [ { "sale": "00:50", "origen": "Ezeiza", "llega": "06:08", "destino": "Panamá", "llegaOtroDia": false } ] } ],
   "incluye": [ "Aéreos desde Ezeiza con Copa", "Traslados en ambos destinos" ],
   "avisos": [ "Resort fee en EE.UU.: aprox. USD 40 por noche y por habitación, se paga en el hotel" ],
   "tarifas": [ { "etiqueta": "Más flexibilidad", "nombre": "Tarifa reembolsable", "detalle": "Pueden cancelar el hotel de Miami según sus condiciones.", "precio": 3389, "moneda": "USD", "base": "por persona en base doble", "hotel": null } ],   // "hotel": posición en "hoteles" cuando el precio cambia según el hotel
@@ -41,6 +42,7 @@ Notas del formato:
 - Los comentarios con // del ejemplo son solo explicación: NO los incluyas en tu respuesta.
 - "busquedaFoto": 2 a 4 palabras EN INGLÉS para buscar una foto linda del destino en un banco de imágenes (ej. "Punta Cana beach", "Miami Beach skyline", "Bariloche lake mountains").
 - "ruta": de 3 a 6 paradas: salida, cada destino (con sus noches) y regreso. "tipo" es "salida", "destino" o "regreso".
-- "vuelos": un bloque por tramo del viaje (ida, internos, regreso), con sus escalas en "tramos". Horarios en formato 24 h "HH:MM". "llegaOtroDia" true si llega al día siguiente. No inventes días de la semana.
+- "vuelos": un bloque por tramo del viaje (ida, internos, regreso), sea en avión o en bus, con sus escalas o paradas en "tramos". Horarios en formato 24 h "HH:MM". "llegaOtroDia" true si llega al día siguiente. No inventes días de la semana.
+- "tipo" de cada bloque: "avion" o "bus". Si el paquete es en bus (micro, ómnibus, "aéreo" NO aparece), usá "bus": en "aerolinea" va la empresa de bus si la dice, en "origen"/"destino" la ciudad o terminal, y en "nota" el tipo de asiento (semicama, cama, ejecutivo), si hay servicio a bordo o desde qué terminal sale. Con bus, "conBus": true y "conVuelos": false (salvo que el paquete combine los dos). En "incluye" nombrá el bus tal como lo dice el operador (ej. "Bus semicama ida y vuelta desde Córdoba"). "ruta" igual que con avión.
 - "precio": número sin puntos ni símbolos (3389). "moneda": "USD", "ARS" o "EUR".
 - Si un dato no está, usá "" o null o una lista vacía, nunca un invento.`;
