@@ -178,6 +178,7 @@ footer img{height:36px;margin-bottom:6px}
 .compacta .leg{padding:10px 12px}
 .compacta .inc{padding:8px 12px}.compacta .inc li{padding:4px 0;font-size:13px}
 .compacta .sec{margin-top:14px}
+.compacta #incluye h2{font-size:15px;margin-bottom:6px}#incluye h2{margin-bottom:8px}
 .compacta .sec h2{font-size:17px}
 .compacta .sec .sub{font-size:12px;margin:2px 0 8px}
 .compacta .opts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -329,8 +330,9 @@ footer img{height:36px;margin-bottom:6px}
       ${v.nota ? `<div class="note">${esc(v.nota)}</div>` : ''}</div>`).join('');
     const inc = (d.incluye || []).map(x => `<li><span class="ic" style="background:var(--p);color:var(--on-p)">✓</span><span>${esc(x)}</span></li>`).join('');
     const avi = (d.avisos || []).map(x => `<li><span class="ic" style="background:var(--a);color:var(--on-a)">!</span><span>${esc(x)}</span></li>`).join('');
-    const tabs = [hoteles && ['Hoteles', `<div class="box">${hoteles}</div>`], vuelos && ['Vuelos', `<div class="box">${vuelos}</div>`],
-      (inc || avi) && ['Qué incluye', `<div class="box">${inc ? `<ul class="inc">${inc}</ul>` : ''}${avi ? `<ul class="inc warn">${avi}</ul>` : ''}</div>`]].filter(Boolean);
+    // "Qué incluye" va siempre a la vista (antes era la 3.ª pestaña y el pasajero no veía traslados, asistencia, etc.)
+    const incluye = (inc || avi) ? `<section class="sec" id="incluye"><h2>Qué incluye</h2><div class="box">${inc ? `<ul class="inc">${inc}</ul>` : ''}${avi ? `<ul class="inc warn">${avi}</ul>` : ''}</div></section>` : '';
+    const tabs = [hoteles && ['Hoteles', `<div class="box">${hoteles}</div>`], vuelos && ['Vuelos', `<div class="box">${vuelos}</div>`]].filter(Boolean);
     const tabsHtml = tabs.length ? `<div class="tabs" role="tablist">${tabs.map((t, i) => `<button role="tab" id="b${i}" aria-controls="t${i}" aria-selected="${i === 0}">${t[0]}</button>`).join('')}</div>` +
       tabs.map((t, i) => `<div class="panel" id="t${i}" role="tabpanel" aria-labelledby="b${i}" data-t="${t[0]}"${i ? ' hidden' : ''}>${t[1]}</div>`).join('') : '';
 
@@ -355,7 +357,7 @@ footer img{height:36px;margin-bottom:6px}
 
     $('#app').innerHTML = `${gal}<section class="intro">${d.pasajero ? `<p class="for"><b>${esc(d.pasajero)}</b>, este viaje lo armamos para ${ust}</p>` : ''}<h1>${titulo}</h1>${d.frase ? `<p class="tag1">${esc(d.frase)}</p>` : ''}${chips ? `<div class="chips">${chips}</div>` : ''}</section>
       ${tarifas.length ? `<div class="price"><div><div class="lab" id="lab"></div><div class="big" id="pp"></div><div class="per" id="per"></div>${vig ? '<span class="timer" id="timer"></span>' : ''}</div><a class="btn wa js-wa" href="#" target="_blank" rel="noopener">${WA}Quiero avanzar</a></div>` : ''}
-      ${glance}${tabsHtml}${opts}${adv}${adr}${cond ? `<p class="cond"><b>Condiciones.</b> ${cond}</p>` : ''}
+      ${glance}${incluye}${tabsHtml}${opts}${adv}${adr}${cond ? `<p class="cond"><b>Condiciones.</b> ${cond}</p>` : ''}
       <div class="bajar"><span>¿${plural ? 'La quieren' : 'La querés'} tener a mano sin internet?</span><button type="button" class="js-pdf">Guardar PDF</button><button type="button" class="js-html">Descargar archivo</button></div>`;
     $('#pie').innerHTML = `${tema.icono ? `<img src="${base + esc(tema.icono)}" alt="">` : ''}<div>${[tema.legales, tema.instagram && '@' + tema.instagram].filter(Boolean).map(esc).join(' · ')}</div>`;
     $('#bar').hidden = !tarifas.length;
