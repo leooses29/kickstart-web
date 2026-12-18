@@ -4,6 +4,7 @@
    precio pegada a la izquierda, servicios en círculos blancos con íconos azules y el logo sobre un degradé blanco abajo.
    Tipografía: Montserrat (Google Fonts, gratis), cargada como .woff2.
    El logo (logo-azul.png) se recortó del flyer: si la agencia pasa el original en PNG o SVG, reemplazarlo con el mismo nombre.
+   Sucursal Uruguay (dic 2026): el botón "Logo de la sucursal" cambia al logo-uy-azul.png; la moneda uyu sale como $U.
    Contrato con flyers.html: ver la plantilla de GF Travel. */
 window.PlantillaFlyer = {
   archivo: 'flyer-planisferio-vm',
@@ -12,10 +13,13 @@ window.PlantillaFlyer = {
     { id: 'cuadrado', nombre: 'Cuadrado', W: 1080, H: 1080 }
   ],
   fuentes: [400, 500, 600, 700, 800, 900].map(w => ({ family: 'PVM Montserrat', weight: w, file: `montserrat-${w}.woff2` })),
-  imagenes: { logo: 'logo-azul.png' },
+  imagenes: { logo: 'logo-azul.png', logoUY: 'logo-uy-azul.png' },
   muestra: { file: 'foto-muestra.jpg', ox: 0, oy: 0 },
 
   secciones: [
+    { titulo: 'Sucursal', campos: [
+      { id: 'sucursal', label: 'Logo de la sucursal', tipo: 'botones', opciones: ['Villa María', 'Uruguay'], valor: 'Villa María' }
+    ]},
     { titulo: 'Paquete', campos: [
       { id: 'prefijo', label: 'Texto antes de la fecha', max: 14, hint: 'Ej: Salidas en · Salida el. Vacío = solo la fecha.', valor: 'Salidas en', medio: true },
       { id: 'fecha', label: 'Fecha', max: 22, hint: 'Ej: Enero 2026 · 14 de marzo', valor: 'Enero 2026', medio: true },
@@ -26,7 +30,7 @@ window.PlantillaFlyer = {
     ]},
     { titulo: 'Precio', campos: [
       { id: 'desde', label: 'Texto chico', max: 10, valor: 'Desde', medio: true },
-      { id: 'moneda', label: 'Moneda', tipo: 'select', opciones: ['usd', 'ars', '$', 'eur'], valor: 'usd', medio: true },
+      { id: 'moneda', label: 'Moneda', tipo: 'select', opciones: ['usd', 'ars', '$', 'eur', 'uyu'], valor: 'usd', medio: true },
       { id: 'precio', label: 'Precio', max: 9, hint: 'Solo el número (con punto de miles si querés: 1.150).', valor: '1.150' },
       { id: 'base', label: 'Aclaración', max: 30, valor: 'Por persona - base doble' }
     ]}
@@ -193,7 +197,7 @@ window.PlantillaFlyer = {
     // 5. Tarjeta blanca de precio pegada a la izquierda
     const precio = v('precio').trim();
     if (precio) {
-      const MON = { usd: 'USD', ars: '$', $: '$', eur: '€' }, mon = MON[v('moneda')] ?? v('moneda').toUpperCase();
+      const MON = { usd: 'USD', ars: '$', $: '$', eur: '€', uyu: '$U' }, mon = MON[v('moneda')] ?? v('moneda').toUpperCase();
       const desde = v('desde').trim(), base = v('base').trim().toUpperCase();
       const kp = h.n('tamPrecio') || 1, cardH = L.cardH * kp;   // "Tamaño del precio": escala toda la tarjeta
       const cy = Math.min(H - cardH - 30, Math.max(30, Math.max(L.cardY, yy + (cuadrado ? 30 : 60)) + h.n('altura') * (cuadrado ? .55 : 1))), x0 = cuadrado ? 50 : 96;
@@ -237,7 +241,7 @@ window.PlantillaFlyer = {
     }
 
     // 7. Logo abajo, centrado
-    const lg = h.img.logo, lh = L.logoW * lg.height / lg.width;
+    const lg = v('sucursal') === 'Uruguay' ? h.img.logoUY : h.img.logo, lh = L.logoW * lg.height / lg.width;
     ctx.drawImage(lg, W / 2 - L.logoW / 2, L.logoCy - lh / 2, L.logoW, lh);
   }
 };
