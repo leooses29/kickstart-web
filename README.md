@@ -82,6 +82,11 @@ Variables de entorno en Netlify (Site configuration → Environment variables):
      del paso 2. Volver a publicar el sitio (Deploys → Trigger deploy).
 
   Para sumar otra agencia: agregar su línea en `netlify/lib/carpetas-paquetes.mjs`.
+- **Historial de flyers** (`portal/js/historial-flyers.js`, dic 2026): el flyer en curso se guarda solo, así que al volver de
+  otra herramienta sigue como estaba. A la derecha de la vista previa quedan los últimos 10 flyers de la agencia: entran al
+  descargar, guardar en Drive, pasar a otra herramienta o tocar "Guardar"; al tocar uno vuelve con datos, foto y encuadres.
+  Mismo destino, fecha y fondo = se actualiza; si cambia alguno = flyer nuevo. Se guarda en el navegador (IndexedDB), separado
+  por agencia: no se ve desde otra computadora ni usa Netlify. Los videos de más de 150 MB no se guardan (sí los datos).
 - **Fondos sugeridos (Banco de fondos de Drive)**: desde dic 2026 NO se muestran en el Generador de flyers (las fotos del
   banco todavía no están a la altura): el fondo sale de Unsplash o de una foto subida. El backend sigue disponible
   (`/api/flyer-drive`, acciones `fondos` y `fondo`, script `tools/drive-flyers.gs`) y la Secuencia de historias lo sigue usando.

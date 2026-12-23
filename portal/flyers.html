@@ -34,9 +34,25 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
 .fmts button{background:none; border:0; color:var(--muted); font:600 13px var(--f); padding:8px 16px; border-radius:999px; cursor:pointer;}
 .fmts button[aria-pressed="true"]{background:var(--yellow); color:#0A0A0A;}
 .fmts small{font-weight:400; opacity:.75; margin-left:4px;}
-.stage{position:relative; width:min(100%,440px,var(--stage-max,440px)); aspect-ratio:9/16; border-radius:var(--r-md); overflow:hidden; background:#1A1A1A; border:1px solid var(--line); touch-action:none; cursor:grab;}
+.stage{position:relative; height:auto; width:min(100%,440px,var(--stage-max,440px)); aspect-ratio:9/16; border-radius:var(--r-md); overflow:hidden; background:#1A1A1A; border:1px solid var(--line); touch-action:none; cursor:grab;}
 .stage.dragging{cursor:grabbing;}
 .stage canvas{width:100%; height:100%; display:block;}
+/* Vista previa al centro e historial a la derecha: el espacio de la izquierda se achica primero */
+.stage-fila{display:flex; width:100%; gap:12px;}
+.stage-fila::before{content:''; flex:1 1 0; min-width:0;}
+.stage-fila .stage{flex:0 1 min(440px,var(--stage-max,440px)); width:auto; min-width:0; align-self:flex-start;}
+.hist{flex:1 0 76px; position:relative; min-width:0;}
+.hist-in{position:absolute; top:0; bottom:0; right:0; width:76px; display:flex; flex-direction:column; gap:8px;}
+.hist-t{font-size:10px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--muted-2); line-height:1.3; text-align:center;}
+.hist-b{background:none; border:1px solid var(--line-2); color:var(--muted); border-radius:8px; padding:6px 0; font:600 11px var(--f); cursor:pointer; flex:none;}
+.hist-b:hover{border-color:var(--yellow); color:var(--white);}
+.hist-l{flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:8px; scrollbar-width:thin; scrollbar-color:#3a3a3a transparent;}
+.hist-l button{flex:none; background:none; border:0; padding:0; cursor:pointer; color:var(--muted-2); font:500 10px/1.3 var(--f); text-align:center;}
+.hist-l img{display:block; width:50px; margin:0 auto 3px; border-radius:8px; border:2px solid var(--line-2); filter:grayscale(.85); opacity:.6; transition:filter .2s, opacity .2s;}
+.hist-l button:hover img, .hist-l button:focus-visible img, .hist-l button[aria-pressed="true"] img{filter:none; opacity:1;}
+.hist-l button[aria-pressed="true"] img{border-color:var(--yellow);}
+.hist-l span{display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.hist-v{font-size:10px; color:var(--muted-2); line-height:1.4; text-align:center;}
 .tip{font-size:12px; color:var(--muted-2); text-align:center; max-width:440px; line-height:1.5;}
 .fl-prev .btn-primary{width:min(100%,440px); justify-content:center;}
 .estado{margin:40px auto; text-align:center; color:var(--muted); font-size:15px; line-height:1.6; max-width:46ch;}
@@ -68,7 +84,12 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
 .ia-res ul{margin:4px 0 0; padding-left:18px; font-size:13px; color:var(--muted); line-height:1.55;}
 .gira{display:inline-block; width:14px; height:14px; border-radius:50%; border:2px solid rgba(10,10,10,.25); border-top-color:#0A0A0A; animation:gira 1s linear infinite; vertical-align:-2px; margin-right:8px;}
 @keyframes gira{to{transform:rotate(360deg);}}
-@media (max-width:900px){ .fl-grid{grid-template-columns:1fr;} .fl-prev{position:static; order:-1;} .stage{--stage-max:440px !important;} .portal-main{padding:28px 16px;} }
+@media (max-width:900px){ .fl-grid{grid-template-columns:minmax(0,1fr);} .fl-prev{position:static; order:-1;} .stage{--stage-max:440px !important;} .portal-main{padding:28px 16px;}
+  .stage-fila{flex-direction:column; align-items:center;} .stage-fila::before{display:none;}
+  .stage-fila .stage{flex:none; width:min(100%,440px); align-self:center;}
+  .hist{flex:none; width:min(100%,440px);} .hist-in{position:static; width:100%; flex-flow:row wrap; align-items:center;}
+  .hist-t{flex:1; text-align:left;} .hist-b{padding:6px 14px;}
+  .hist-l{flex:0 0 100%; flex-direction:row; overflow-x:auto;} .hist-l button{width:64px;} }
 </style>
 </head>
 <body>
@@ -131,7 +152,17 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
 
       <div class="fl-prev">
         <div class="fmts js-fmts" role="group" aria-label="Formato" hidden></div>
-        <div class="stage js-stage"><canvas class="js-cv"></canvas></div>
+        <div class="stage-fila">
+          <div class="stage js-stage"><canvas class="js-cv"></canvas></div>
+          <aside class="hist js-hist" aria-label="Últimos flyers" hidden>
+            <div class="hist-in">
+              <div class="hist-t">Últimos flyers</div>
+              <button type="button" class="hist-b js-h-guardar" title="Guardar esta versión en el historial">Guardar</button>
+              <button type="button" class="hist-b js-h-nuevo" title="Empezar de cero con la plantilla">Nuevo</button>
+              <div class="hist-l js-h-lista"></div>
+            </div>
+          </aside>
+        </div>
         <div class="tip">Arrastrá la foto o el video sobre el flyer para encuadrarlo. También podés soltar una foto o un video encima, o pegar una imagen con Ctrl+V.</div>
         <button type="button" class="btn btn-primary js-bajar">Descargar PNG</button>
         <button type="button" class="btn btn-ghost sm js-bajar-todo" style="width:min(100%,440px); justify-content:center;" hidden>Descargar todos los formatos</button>
@@ -147,6 +178,7 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
 
 <script src="js/portal.js"></script>
 <script src="js/video-fondo.js"></script>
+<script src="js/historial-flyers.js"></script>
 <script>
 (async function () {
   const s = Portal.requerirSesion(); if (!s) return;
@@ -165,11 +197,11 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
   if (!P) { estado('No pudimos abrir tu plantilla. Probá recargar la página.'); return; }
 
   const loadImg = src => new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = src; });
-  const img = {}, view = { zoom: 1, ox: 0, oy: 0 }; let fondo = null;
+  const img = {}, view = { zoom: 1, ox: 0, oy: 0 }; let fondo = null, fondoMuestra = null;
   try {
     await Promise.all((P.fuentes || []).map(async f => { const ff = new FontFace(f.family, `url(${base + f.file})`, { weight: String(f.weight), style: f.style || 'normal' }); await ff.load(); document.fonts.add(ff); }));
     await Promise.all(Object.entries(P.imagenes || {}).map(async ([k, f]) => { img[k] = await loadImg(base + f); }));
-    if (P.muestra) { fondo = await loadImg(base + P.muestra.file); view.ox = P.muestra.ox || 0; view.oy = P.muestra.oy || 0; }
+    if (P.muestra) { fondo = await loadImg(base + P.muestra.file); view.ox = P.muestra.ox || 0; view.oy = P.muestra.oy || 0; fondoMuestra = fondo; }
   } catch (e) { estado('No pudimos cargar los archivos de tu plantilla. Probá recargar la página.'); return; }
 
   // 2. Armar el formulario desde la plantilla
@@ -268,12 +300,11 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
   if (FORMATOS.length > 1) {
     $('.js-fmts').innerHTML = FORMATOS.map(f => `<button type="button" data-id="${esc(f.id)}">${esc(f.nombre)}<small>${f.W}×${f.H}</small></button>`).join('');
     $('.js-fmts').hidden = false; $('.js-bajar-todo').hidden = false;
-    $('.js-fmts').addEventListener('click', e => { const b = e.target.closest('button'); if (b) elegirFormato(FORMATOS.find(f => f.id === b.dataset.id)); });
+    $('.js-fmts').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { elegirFormato(FORMATOS.find(f => f.id === b.dataset.id)); programarBorrador(); } });
   }
-  let raf = 0; const redraw = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); };
-
-  $('.js-estado').hidden = true; $('.js-app').hidden = false;
-  elegirFormato(fmt);
+  // redraw = el usuario cambió algo del flyer: se redibuja y se guarda el borrador (ver 9. Historial)
+  let raf = 0; const redraw = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); sucio = true; programarBorrador(); };
+  let sucio = false, actual = null, fondoClave = null, timerBorrador = 0, listo = false;
 
   // 4. Foto de fondo: subir, soltar, arrastrar, zoom
   const VF = window.VideoFondo, esVideo = x => VF && VF.esVideo(x);
@@ -283,17 +314,23 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
     if (file.type.startsWith('video/')) {
       if (!VF || !VF.puedeGrabar()) { $('.js-msg').textContent = 'Este navegador no puede grabar video. Usá Chrome o Edge en la computadora.'; return; }
       $('.js-msg').textContent = 'Abriendo el video…';
-      try { const v = await VF.abrir(file); v.archivo = file; usarFondo(v); }
+      try { const v = await VF.abrir(file); v.archivo = file; usarFondo(v, file); }
       catch (e) { $('.js-msg').textContent = 'No se pudo abrir ese video. Probá con un MP4 (H.264) o MOV grabado con el celular.'; }
       return;
     }
     if (!file.type.startsWith('image/')) return;
-    try { usarFondo(await loadImg(URL.createObjectURL(file))); }
+    try { usarFondo(await loadImg(URL.createObjectURL(file)), file); }
     catch (e) { $('.js-msg').textContent = 'No se pudo abrir esa imagen. Probá con un JPG o PNG.'; }
   }
-  function usarFondo(im) {
+  function ponerFondo(im, archivo, clave) {
     if (esVideo(fondo) && fondo !== im) { fondo.pause(); URL.revokeObjectURL(fondo.src); }
-    fondo = im; Object.values(views).forEach(x => { x.zoom = 1; x.ox = 0; x.oy = 0; }); $('#aj-zoom').value = 1; redraw();
+    fondo = im; fondoClave = clave; if (im && archivo) im.archivo = archivo;
+  }
+  function usarFondo(im, archivo) {
+    turnoAbrir++;   // si se estaba abriendo un flyer del historial, gana la foto nueva
+    ponerFondo(im, archivo, s.slug + '/' + nuevoId());
+    actual = null;   // otro fondo = otro flyer: al guardarlo queda al lado del anterior, no lo pisa
+    Object.values(views).forEach(x => { x.zoom = 1; x.ox = 0; x.oy = 0; }); $('#aj-zoom').value = 1; redraw();
     modoVideo();
     autoEncuadre();
   }
@@ -394,8 +431,10 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
   $('.js-file').onchange = e => setFondo(e.target.files[0]);
   $('.js-centrar').onclick = () => { vw.zoom = 1; vw.ox = 0; vw.oy = 0; $('#aj-zoom').value = 1; redraw(); };
   $('#aj-zoom').oninput = e => { vw.zoom = +e.target.value; redraw(); };
-  $('.js-form').addEventListener('input', redraw);
-  $('.js-form').addEventListener('change', redraw);
+  // Solo lo que cambia el flyer (no el cuadro de la IA ni el buscador de fotos)
+  const cambioForm = e => { if (e.target.closest('.js-campos, .js-ajustes, #aj-zoom, #aj-sonido')) redraw(); };
+  $('.js-form').addEventListener('input', cambioForm);
+  $('.js-form').addEventListener('change', cambioForm);
   $('.js-form').addEventListener('submit', e => e.preventDefault());
 
   const stage = $('.js-stage'); let drag = null;
@@ -468,6 +507,7 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
       const btn = $('.js-ia-go'); btn.disabled = true; btn.innerHTML = '<span class="gira"></span>Ordenando la información…';
       try {
         const { resultado: r } = await api({ accion: 'flyer', texto, archivo: adjunto });
+        await guardarSiHaceFalta(); actual = null;   // paquete nuevo: el flyer anterior queda en el historial
         // Completar los campos de la plantilla
         Object.entries(P.ia).forEach(([dato, idCampo]) => {
           const el = document.getElementById('c-' + idCampo); if (!el || r[dato] == null) return;
@@ -509,11 +549,12 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
         const n = nombreDe(f).replace(/\.png$/, '.' + r.ext); VF.bajar(r.blob, n); nombres.push(n);
       }
       const webm = nombres.some(n => n.endsWith('.webm'));
+      await guardarFlyer();
       $('.js-msg').textContent = 'Listo: ' + nombres.join(' · ') + (webm ? '. Este navegador lo guarda en WebM: si Instagram no lo acepta, grabalo desde Chrome actualizado.' : '');
     } catch (e) { $('.js-msg').textContent = 'No pudimos grabar el video. Probá en Chrome o Edge en la computadora.'; }
     finally { grabandoVideo = false; btns.forEach(b => b.disabled = false); }
   }
-  $('.js-bajar').onclick = async () => { if (esVideo(fondo)) return bajarVideo([fmt]); draw(); const n = nombreDe(fmt); await bajar(cv, n); $('.js-msg').textContent = 'Listo: ' + n; };
+  $('.js-bajar').onclick = async () => { if (esVideo(fondo)) return bajarVideo([fmt]); draw(); const n = nombreDe(fmt); await bajar(cv, n); await guardarFlyer(); $('.js-msg').textContent = 'Listo: ' + n; };
   $('.js-bajar-todo').onclick = async () => {
     if (esVideo(fondo)) return bajarVideo(FORMATOS);
     const nombres = [];
@@ -522,6 +563,7 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
       const n = nombreDe(f); await bajar(c, n); nombres.push(n);
       await new Promise(r => setTimeout(r, 400));   // algunos navegadores frenan descargas seguidas
     }
+    await guardarFlyer();
     $('.js-msg').textContent = 'Listo: ' + nombres.join(' · ');
   };
 
@@ -539,7 +581,7 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
   }
   async function pasarA(para, pagina, btn, falla) {
     btn.disabled = true;
-    try { await Portal.traspaso.dejar(await paquete(), para); location.href = pagina; }
+    try { await guardarFlyer(); await guardarBorrador(); await Portal.traspaso.dejar(await paquete(), para); location.href = pagina; }
     catch (e) { btn.disabled = false; $('.js-msg').textContent = falla; }
   }
   Portal.tieneHistorias().then(ok => { if (ok) $('.js-historias').hidden = false; });
@@ -569,6 +611,7 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
       const partes = [h.v('destino').replace(/\s+/g, ' ').trim() || 'Flyer', h.on('showFecha') ? h.v('fecha').trim() : '', FORMATOS.length > 1 ? fmt.nombre : ''];
       const nombre = partes.filter(Boolean).join(' - ') + (tipo === 'image/png' ? '.png' : '.jpg');
       const j = await apiDrive({ accion: 'guardar', nombre, tipo, datos });
+      await guardarFlyer();
       $('.js-msg').innerHTML = `Guardado en Paquetes vigentes: <a href="${esc(Portal.urlSegura(j.url))}" target="_blank" rel="noopener" style="color:var(--yellow);">${esc(j.nombre)} ↗</a>`;
     } catch (e) {
       if (e.message !== 'sesion') $('.js-msg').textContent = e.message === 'sin_carpeta' ? 'Tu carpeta de Paquetes vigentes todavía no está configurada. Avisale a Kickstart.' : 'No pudimos guardarlo en Drive. Probá de nuevo; mientras tanto podés descargarlo.';
@@ -617,11 +660,145 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
     try {
       const r = await fetch(f.grande, { mode: 'cors' });
       if (!r.ok) throw new Error('foto');
-      usarFondo(await loadImg(URL.createObjectURL(await r.blob())));
+      const foto = await r.blob();
+      usarFondo(await loadImg(URL.createObjectURL(foto)), foto);
       msg.innerHTML = creditoHtml(f);
       apiFotos({ accion: 'usar', id: f.id }).catch(() => {});
     } catch (err) { msg.textContent = 'No pudimos cargar esa foto. Probá con otra.'; }
   });
+
+  // 9. Historial: el flyer en curso se guarda solo (al volver de otra herramienta sigue como estaba) y a la derecha quedan
+  // los últimos flyers. Un flyer entra al historial al descargarlo, guardarlo en Drive, pasarlo a otra herramienta o tocar
+  // "Guardar". Mismo destino, fecha y fondo = se actualiza; si cambia alguno de los tres = es un flyer nuevo.
+  const HF = window.HistorialFlyers, MAX_VIDEO = 150 * 1024 * 1024;
+  function nuevoId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  const dato = id => (h.v(id) || '').replace(/\s+/g, ' ').trim();
+  function leerEstado() {
+    const campos = {}, ajustes = {}, encuadres = {};
+    CAMPOS.forEach(c => { campos[c.id] = c.tipo === 'check' ? h.on(c.id) : h.v(c.id); });
+    (P.ajustes || []).forEach(a => { ajustes[a.id] = h.n(a.id); });
+    FORMATOS.forEach(f => { encuadres[f.id] = { ...views[f.id] }; });
+    return { campos, ajustes, encuadres, formato: fmt.id, sonido: $('#aj-sonido').checked, fondoClave: archivoFondo() ? fondoClave : null,
+      sinFondo: !!fondoClave && !archivoFondo() };
+  }
+  // Los videos muy pesados no se guardan (el flyer queda con la foto de muestra)
+  function archivoFondo() { const a = fondo && fondo.archivo; return a && a.size <= MAX_VIDEO ? a : null; }
+  const inicial = leerEstado();
+  const camposCambiados = () => JSON.stringify(leerEstado().campos) !== JSON.stringify(inicial.campos);
+
+  function programarBorrador() { if (!listo) return; clearTimeout(timerBorrador); timerBorrador = setTimeout(guardarBorrador, 150); }
+  async function guardarBorrador() {
+    clearTimeout(timerBorrador); timerBorrador = 0;
+    try { await HF.guardarBorrador(s.slug, { ...leerEstado(), actual, sucio, ts: Date.now() }, archivoFondo()); } catch (e) {}
+  }
+  // Al salir de la página IndexedDB puede no llegar a escribir: los datos (sin la foto) van también a sessionStorage, que es inmediato
+  const SALIDA = 'kickstart.flyer.' + s.slug;
+  const apurarBorrador = () => {
+    if (!timerBorrador) return;
+    try { sessionStorage.setItem(SALIDA, JSON.stringify({ ...leerEstado(), actual, sucio, ts: Date.now() })); } catch (e) {}
+    guardarBorrador();
+  };
+  async function leerBorrador() {
+    const b = await HF.leerBorrador(s.slug); let x = null;
+    try { x = JSON.parse(sessionStorage.getItem(SALIDA) || 'null'); sessionStorage.removeItem(SALIDA); } catch (e) {}
+    return x && (!b || x.ts > b.ts) ? x : b;
+  }
+  addEventListener('pagehide', apurarBorrador);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) apurarBorrador(); });
+
+  async function miniatura() {
+    const c = document.createElement('canvas'); c.width = hist.W; c.height = hist.H; dibujarEn(c, hist);
+    const m = document.createElement('canvas'); m.width = 200; m.height = Math.round(200 * hist.H / hist.W);
+    const x = m.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, m.width, m.height);
+    return m.toDataURL('image/jpeg', .8);
+  }
+  // Devuelve 'ok', 'vacio' (es la plantilla sin tocar) o 'error'. Nunca frena la descarga.
+  async function guardarFlyer() {
+    if (!camposCambiados() && !fondoClave) return 'vacio';
+    try {
+      const destino = dato('destino'), fecha = dato('fecha');
+      if (!actual || actual.destino !== destino || actual.fecha !== fecha) actual = { id: nuevoId(), destino, fecha };
+      const item = { ...leerEstado(), id: actual.id, destino, fecha, ts: Date.now() }, blob = archivoFondo();
+      sucio = false;
+      item.mini = await miniatura();
+      await HF.guardar(s.slug, item, blob);
+      programarBorrador(); await pintarHistorial();
+      return 'ok';
+    } catch (e) { sucio = true; return 'error'; }
+  }
+  const guardarSiHaceFalta = async () => { if (sucio && camposCambiados()) await guardarFlyer(); };
+
+  let items = [];
+  async function pintarHistorial() {
+    items = await HF.lista(s.slug);
+    $('.js-h-lista').innerHTML = items.map(i => {
+      const cuando = new Date(i.ts).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+      const nombre = i.destino || 'Flyer';
+      return `<button type="button" data-id="${esc(i.id)}" aria-pressed="${!!actual && actual.id === i.id}" title="${esc([nombre, i.fecha, 'guardado ' + cuando].filter(Boolean).join(' · '))}"><img src="${esc(i.mini)}" alt=""><span>${esc(nombre)}</span></button>`;
+    }).join('') || '<div class="hist-v">Acá van a quedar los flyers que descargues o guardes.</div>';
+  }
+  const marcarActual = () => document.querySelectorAll('.js-h-lista button').forEach(b => b.setAttribute('aria-pressed', !!actual && b.dataset.id === actual.id));
+
+  // Vuelve a poner un flyer guardado tal como estaba. Devuelve false si mientras tanto se eligió otro.
+  let turnoAbrir = 0;
+  async function abrirEstado(e) {
+    const turno = ++turnoAbrir; let im = fondoMuestra, blob = null, falta = !!e.sinFondo;
+    if (e.fondoClave) {
+      try {
+        blob = await HF.leerFondo(e.fondoClave); if (!blob) throw new Error('fondo');
+        im = blob.type.startsWith('video/') ? await VF.abrir(blob) : await loadImg(URL.createObjectURL(blob));
+      } catch (err) { im = fondoMuestra; blob = null; falta = true; }
+    }
+    if (turno !== turnoAbrir) return false;
+    turnoEncuadre++;   // descarta un encuadre automático que haya quedado pendiente
+    ponerFondo(im, blob, blob ? e.fondoClave : null);
+    CAMPOS.forEach(c => {
+      const el = document.getElementById('c-' + c.id), v = e.campos[c.id]; if (!el || v === undefined) return;
+      if (c.tipo === 'check') el.checked = !!v;
+      else if (el.tagName !== 'SELECT' || [...el.options].some(o => o.value === v)) el.value = v;
+      document.querySelectorAll(`.opciones[data-para="c-${c.id}"] .opcion`).forEach(b => b.classList.toggle('on', b.dataset.v === el.value));
+      limitar(c);
+    });
+    (P.ajustes || []).forEach(a => { if (e.ajustes[a.id] !== undefined) document.getElementById('a-' + a.id).value = e.ajustes[a.id]; });
+    FORMATOS.forEach(f => Object.assign(views[f.id], e.encuadres[f.id] || { zoom: 1, ox: 0, oy: 0 }));
+    $('#aj-sonido').checked = e.sonido !== false;
+    elegirFormato(FORMATOS.find(f => f.id === e.formato) || FORMATOS[0]);
+    modoVideo();
+    $('.js-msg').textContent = falta ? 'Recuperamos los datos, pero no el fondo. Volvé a cargarla.' : '';
+    return true;
+  }
+  $('.js-h-lista').addEventListener('click', async ev => {
+    const b = ev.target.closest('button'), it = b && items.find(i => i.id === b.dataset.id); if (!it || grabandoVideo) return;
+    await guardarSiHaceFalta();   // lo que estabas haciendo no se pierde
+    if (!await abrirEstado(it)) return;
+    actual = { id: it.id, destino: it.destino, fecha: it.fecha }; sucio = false;
+    marcarActual(); programarBorrador();
+    if (!$('.js-msg').textContent) $('.js-msg').textContent = 'Flyer recuperado. Si le cambiás el fondo, se guarda como uno nuevo y este queda igual.';
+  });
+  $('.js-h-guardar').onclick = async () => {
+    const r = await guardarFlyer();
+    $('.js-msg').textContent = r === 'ok' ? 'Guardado en el historial.' : r === 'vacio' ? 'Todavía no cambiaste nada de la plantilla.' : 'No pudimos guardarlo en este navegador. Descargalo para no perderlo.';
+  };
+  $('.js-h-nuevo').onclick = async () => {
+    if (grabandoVideo) return;
+    await guardarSiHaceFalta();
+    if (!await abrirEstado(inicial)) return;
+    actual = null; sucio = false; marcarActual(); programarBorrador();
+    const q = $('.js-ia-quitar'); if (q) q.click();
+    $('.js-ia-texto').value = ''; $('.js-ia-res').hidden = true;
+  };
+
+  // Mostrar la herramienta con lo último que se estaba haciendo. Si el navegador no deja guardar, funciona como siempre.
+  const conLimite = p => Promise.race([p, new Promise((_, mal) => setTimeout(() => mal(new Error('demora')), 4000))]);
+  $('.js-estado').hidden = true; $('.js-app').hidden = false; $('.js-hist').hidden = false;
+  elegirFormato(fmt);
+  try {
+    const b = await conLimite(leerBorrador());
+    if (b && !sucio && await abrirEstado(b)) { actual = b.actual || null; sucio = !!b.sucio; }
+    await conLimite(pintarHistorial());
+  } catch (e) { if (!items.length) $('.js-hist').hidden = true; }
+  listo = true;
+  if (sucio) programarBorrador();
 
 })();
 </script>
