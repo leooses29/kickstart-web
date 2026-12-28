@@ -753,7 +753,7 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
     turnoEncuadre++;   // descarta un encuadre automático que haya quedado pendiente
     ponerFondo(im, blob, blob ? e.fondoClave : null);
     CAMPOS.forEach(c => {
-      const el = document.getElementById('c-' + c.id), v = e.campos[c.id]; if (!el || v === undefined) return;
+      const el = document.getElementById('c-' + c.id), v = e.campos[c.id] === undefined ? c.previo : e.campos[c.id]; if (!el || v === undefined) return;   // previo: flyers guardados antes de que existiera el campo
       if (c.tipo === 'check') el.checked = !!v;
       else if (el.tagName !== 'SELECT' || [...el.options].some(o => o.value === v)) el.value = v;
       document.querySelectorAll(`.opciones[data-para="c-${c.id}"] .opcion`).forEach(b => b.classList.toggle('on', b.dataset.v === el.value));

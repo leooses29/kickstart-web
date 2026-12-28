@@ -124,6 +124,9 @@ Variables de entorno en Netlify (Site configuration → Environment variables):
   logo blanco arriba, destino en Montserrat sobre una franja ondulada, servicios con íconos de línea (hasta 6), frase en
   Photographer Script | "DESDE" + precio, y fecha opcional. Tipografías del manual: D-DIN y Photographer Script (.woff2).
   La franja se elige con botones: Verde (por defecto, la del flyer) o Naranja (la del manual). Tiene Secuencia de historias.
+  La de GF Travel (`fde3d5ab427a36814efab95c61efc39f`) tiene dos diseños (campo `diseno`): Nuevo (dic 2026, flyer "Sueños del
+  Oeste": recorrido, etiqueta amarilla y promo opcionales) y Clásico (el del PSD original).
+  Campos con `previo`: valor que toma el campo al abrir un flyer del historial guardado antes de que el campo existiera.
   Campos tipo `botones` (flyers.html): opciones como botones en vez de lista desplegable; el valor queda en un select oculto.
   Las fuentes aceptan `style: 'italic'` en `fuentes`.
 

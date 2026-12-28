@@ -120,7 +120,7 @@ export function armarPedidoFlyer({ texto, archivo }) {
   return bloques;
 }
 
-const LIM_FLYER = { destino: 40, pais: 14, fecha: 22, incluye: 60, cta: 18, precio: 14, aclaracion: 34 };
+const LIM_FLYER = { destino: 40, pais: 14, fecha: 22, incluye: 60, cta: 18, precio: 14, aclaracion: 34, fechaLarga: 32, recorrido: 110, etiqueta: 24, promo1: 30, promo2: 26, promo3: 40 };
 export function extraerFlyer(texto) {
   const a = texto.indexOf('{'), b = texto.lastIndexOf('}');
   if (a < 0 || b <= a) throw new Error('respuesta_invalida');
@@ -134,6 +134,9 @@ export function extraerFlyer(texto) {
     precio: s('precio').replace(/[^0-9.,]/g, ''),
     moneda: ['usd', 'ars', 'eur'].includes(moneda) ? moneda : '',
     aclaracion: s('aclaracion'),
+    // Solo los usan las plantillas que tienen esos campos (GF Travel)
+    fechaLarga: s('fechaLarga') || s('fecha'), recorrido: s('recorrido'), etiqueta: s('etiqueta'),
+    promo1: s('promo1'), promo2: s('promo2'), promo3: s('promo3'),
     descartado: lista(o.descartado), dudas: lista(o.dudas),
   };
 }
