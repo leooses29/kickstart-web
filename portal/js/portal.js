@@ -84,6 +84,7 @@
     reel: '<polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/>',
     flyer: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
     cot: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
+    pdf: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 11v7M9 15l3 3 3-3"/>',
     hist: '<rect x="2" y="4" width="6" height="16" rx="1.5"/><rect x="9" y="4" width="6" height="16" rx="1.5"/><rect x="16" y="4" width="6" height="16" rx="1.5"/>'
   };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -102,6 +103,7 @@
       <div class="mono" style="font-size:11px; color:var(--muted); padding:16px 16px 6px; letter-spacing:.08em;">HERRAMIENTAS IA</div>
       ${link('guiones-ads.html', 'ads', 'Guiones para anuncios', active === 'ads')}
       ${navFlyer(active, '')}
+      ${navPdf(active)}
       ${navHistorias(active)}
       ${navCotizador(active)}`
       : `${link('dashboard.html', 'panel', 'Panel', active === 'panel')}
@@ -112,6 +114,7 @@
       ${link('guiones-ads.html', 'ads', 'Guiones para anuncios', active === 'ads')}
       ${off('reel', 'Guiones para reels')}
       ${navFlyer(active, off('flyer', 'Generador de flyers'))}
+      ${navPdf(active)}
       ${navHistorias(active)}
       ${navCotizador(active)}`;
     el.innerHTML = `
@@ -130,6 +133,10 @@
     if (active !== 'flyers') tieneFlyer().then(ok => {
       const ph = el.querySelector('.js-nav-flyer');
       if (ok && ph) ph.outerHTML = link('flyers.html', 'flyer', 'Generador de flyers', false);
+    });
+    if (active !== 'pdfs') tienePdf().then(ok => {
+      const ph = el.querySelector('.js-nav-pdf');
+      if (ok && ph) ph.outerHTML = link('pdfs.html', 'pdf', 'Generador de PDFs', false);
     });
     if (active !== 'cotizador') tieneCotizador().then(ok => {
       const ph = el.querySelector('.js-nav-cot');
@@ -152,6 +159,19 @@
     if (!_flyer) _flyer = fetch('flyers/' + encodeURIComponent(s.slug) + '/plantilla.js', { method: 'HEAD', cache: 'no-store' })
       .then(r => r.ok).catch(() => false);
     return _flyer;
+  }
+
+  // Generador de PDFs: solo para las agencias que tienen plantilla en portal/pdfs/<id>/plantilla.js
+  function navPdf(active) {
+    if (active === 'pdfs') return link('pdfs.html', 'pdf', 'Generador de PDFs', true);
+    return '<div class="js-nav-pdf" style="display:contents;"></div>';
+  }
+  let _pdf = null;
+  function tienePdf() {
+    const s = leer(); if (!s || !s.slug) return Promise.resolve(false);
+    if (!_pdf) _pdf = fetch('pdfs/' + encodeURIComponent(s.slug) + '/plantilla.js', { method: 'HEAD', cache: 'no-store' })
+      .then(r => r.ok).catch(() => false);
+    return _pdf;
   }
 
   // Secuencia de historias: solo para las agencias que tienen portal/flyers/<id>/historias.js
@@ -271,5 +291,5 @@
     return 'https://wa.me/?text=' + encodeURIComponent(txt);
   }
 
-  window.Portal = { claveKickstart, recordarClaveKickstart, apiKickstart, apiGuiones, tarjetaGuion, avisoWhatsApp, nombreMes, sidebar, tieneFlyer, tieneHistorias, tieneCotizador, traspaso, urlSegura, esc, abrir, abrirArchivo, ingresar, guardar, leer, salir, requerirSesion, soloAnuncios, normUsuario, idUsuario };
+  window.Portal = { claveKickstart, recordarClaveKickstart, apiKickstart, apiGuiones, tarjetaGuion, avisoWhatsApp, nombreMes, sidebar, tieneFlyer, tienePdf, tieneHistorias, tieneCotizador, traspaso, urlSegura, esc, abrir, abrirArchivo, ingresar, guardar, leer, salir, requerirSesion, soloAnuncios, normUsuario, idUsuario };
 })();

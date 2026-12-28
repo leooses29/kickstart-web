@@ -127,6 +127,24 @@ Variables de entorno en Netlify (Site configuration → Environment variables):
   Campos tipo `botones` (flyers.html): opciones como botones en vez de lista desplegable; el valor queda en un select oculto.
   Las fuentes aceptan `style: 'italic'` en `fuentes`.
 
+## Portal de agencias — Generador de PDFs
+
+- Página: `/portal/pdfs.html`. El equipo de la agencia carga una salida (o pega lo que mandó el operador y la IA completa los campos),
+  la revisa con vista previa y descarga el PDF o un .html con su estética. A diferencia del Cotizador (un link por pasajero, con
+  seguimiento), acá se arma el folleto de una salida para mandar a muchos.
+- Solo lo ven las agencias con plantilla en `portal/pdfs/<id>/plantilla.js` (con sus logos y tipografías .ttf). Cargada: GF Travel
+  (`fde3d5ab427a36814efab95c61efc39f`). Para sumar una agencia: copiar esa carpeta y adaptar `css`, `base` y `armar`.
+- `portal/js/pdf/motor.js` reparte el contenido en hojas A4 y convierte las hojas en un PDF con texto real, en el navegador (pdf-lib +
+  fontkit, en la misma carpeta). Los datos vacíos no aparecen; el itinerario se reparte solo y cada hoja lleva su título y su foto.
+- Los PDFs guardados los comparte todo el equipo: `/api/pdfs` (`netlify/functions/pdfs.mjs`, lógica en `netlify/lib/pdfs-core.mjs`), en
+  Netlify Blobs (store `pdfs`, claves `pdf/<agencia>/<id>`). Si dos personas editan el mismo, avisa antes de pisar. El borrador sin
+  guardar queda en el navegador. Las fotos subidas usan `/api/cot` (acción `foto`).
+- `netlify/lib/pdfs-iniciales.mjs`: PDFs que dejamos precargados en la lista de una agencia (GF: Sueños del Oeste). Se cargan una sola
+  vez; después son de la agencia, que los edita o borra. Para precargar otro, sumarlo con un `id` nuevo de 12 letras o números.
+- **IA** (1 crédito): `/api/pdfs` acción `ia` guarda el pedido y dispara la función de fondo `pdf-ia-background.mjs` (un itinerario largo
+  supera el tiempo máximo de una función común); la página pregunta con `ia-estado`. Hace dos consultas a la vez, datos e itinerario
+  (`netlify/lib/instrucciones-pdf.mjs`). Lo que falta o no cierra vuelve en "dudas". Se registra en `pdfs/<mes>/` y se ve en el panel interno.
+
 ## Portal de agencias — Cotizador
 
 - Página del agente: `/portal/cotizador.html`. El agente pega lo que mandó el mayorista (texto, capturas o PDF), la IA arma la

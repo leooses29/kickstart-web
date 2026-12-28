@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generador de PDFs — Portal de Agencias · Kickstart Marketing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+<link rel="stylesheet" href="../css/style.css">
+<style>
+/* Generador de PDFs: el equipo de la agencia carga una salida (o pega lo que mandó el operador y la IA lo ordena), la revisa
+   y descarga el PDF con su estética. La plantilla de cada agencia está en portal/pdfs/<id de la agencia>/plantilla.js. */
+.portal-main{overflow:clip; min-width:0;}
+[hidden]{display:none !important;}
+.btn[disabled]{opacity:.5; pointer-events:none;}
+.ct-grid{display:grid; grid-template-columns:minmax(0,1fr) 400px; gap:24px; align-items:start;}
+.ct-form{display:flex; flex-direction:column; gap:16px; padding:22px;}
+.card:hover{transform:none;}
+.hint{font-size:12px; color:var(--muted-2); line-height:1.45;}
+.g2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+.g3{display:grid; grid-template-columns:repeat(3,1fr); gap:10px;}
+.g4{display:grid; grid-template-columns:repeat(4,1fr); gap:8px;}
+label{margin-bottom:5px;}
+input,select,textarea{padding:10px 12px; font-size:14px;}
+textarea{resize:vertical;}
+.item{border:1px solid var(--line); border-radius:var(--r-sm); padding:12px; display:flex; flex-direction:column; gap:10px; background:rgba(255,255,255,.02);}
+.item-h{display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:13px; font-weight:600;}
+.mini{background:none; border:1px solid var(--line-2); color:var(--white); border-radius:10px; padding:7px 12px; font:600 12px var(--f); cursor:pointer; white-space:nowrap;}
+.mini:hover{border-color:var(--yellow);}
+.mini.del{color:#FF9B9B;}
+.ia-box{display:flex; flex-direction:column; gap:12px; padding:18px; border:1px solid rgba(255,193,7,.35); border-radius:var(--r-md); background:rgba(255,193,7,.05);}
+.ia-box textarea{min-height:120px;}
+.aviso{font-size:13px; line-height:1.5; border-radius:var(--r-sm); padding:12px 14px; border:1px solid rgba(255,193,7,.3); background:rgba(255,193,7,.07); color:var(--yellow);}
+.aviso.err{border-color:rgba(255,99,99,.35); background:rgba(255,99,99,.08); color:#FF9B9B;}
+.aviso.ok{border-color:rgba(120,220,140,.35); background:rgba(120,220,140,.07); color:#9BE3AA;}
+.aviso ul{margin:6px 0 0; padding-left:18px;}
+.gira{display:inline-block; width:14px; height:14px; border-radius:50%; border:2px solid rgba(10,10,10,.25); border-top-color:#0A0A0A; animation:gira 1s linear infinite; vertical-align:-2px; margin-right:8px;}
+@keyframes gira{to{transform:rotate(360deg);}}
+.us-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:6px;}
+.us-grid button{padding:0; border:2px solid transparent; border-radius:8px; overflow:hidden; cursor:pointer; background:#222; aspect-ratio:3/4; position:relative;}
+.us-grid button:hover{border-color:var(--yellow);}
+.us-grid img{width:100%; height:100%; object-fit:cover; display:block;}
+.us-grid span{position:absolute; left:0; right:0; bottom:0; font-size:10px; padding:10px 4px 3px; color:#fff; text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; background:linear-gradient(transparent,rgba(0,0,0,.75));}
+.us-row{display:grid; grid-template-columns:1fr auto auto; gap:8px;}
+.prev-col{position:sticky; top:20px; display:flex; flex-direction:column; gap:12px;}
+.top-acc{display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px;}
+  .adj-lista{display:flex;flex-wrap:wrap;gap:8px}
+  .adj-lista:empty{display:none}
+  .adj{position:relative;width:92px;border:1px solid rgba(255,255,255,.14);border-radius:12px;overflow:hidden;background:rgba(255,255,255,.04);font-size:11px;color:var(--muted)}
+  .adj img{display:block;width:100%;height:64px;object-fit:cover;object-position:top}
+  .adj .pdf{height:64px;display:grid;place-items:center;font-weight:700;color:var(--white);font-size:13px}
+  .adj span{display:block;padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .adj button{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.75);color:#fff;font-size:15px;line-height:1;cursor:pointer}
+  .ia-box.soltar{outline:2px dashed var(--yellow);outline-offset:4px}
+.ct-grid{grid-template-columns:minmax(0,1fr) minmax(380px,460px);}
+.sec{border:1px solid var(--line); border-radius:var(--r-md); background:rgba(255,255,255,.015);}
+.sec>summary{list-style:none; cursor:pointer; padding:15px 18px; display:flex; align-items:center; gap:10px; font-size:15px; font-weight:600;}
+.sec>summary::-webkit-details-marker{display:none}
+.sec>summary::before{content:'›'; color:var(--yellow); font-size:20px; line-height:1; transition:transform .15s; width:10px;}
+.sec[open]>summary::before{transform:rotate(90deg);}
+.sec>summary small{margin-left:auto; font-size:12px; font-weight:500; color:var(--muted-2);}
+.sec>.in{padding:2px 18px 18px; display:flex; flex-direction:column; gap:12px;}
+.g3[style]{grid-template-columns:var(--c3);}
+.sec-t{font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--yellow);}
+.lista{display:flex; flex-direction:column; gap:10px;}
+.fl2{display:grid; grid-template-columns:var(--c,minmax(0,1fr) minmax(0,1.4fr) auto); gap:8px; align-items:center;}
+.ord{display:flex; gap:4px;}
+.ord .mini{padding:7px 9px;}
+.ord .mini[disabled]{opacity:.3; pointer-events:none;}
+.slot{border:1px solid var(--line); border-radius:var(--r-sm); padding:12px; display:flex; flex-direction:column; gap:10px; background:rgba(255,255,255,.02);}
+.slot.act{border-color:var(--yellow);}
+.slot .f{display:grid; grid-template-columns:112px minmax(0,1fr); gap:12px; align-items:start;}
+.slot .v{width:112px; height:84px; border-radius:10px; background:#101010; overflow:hidden; display:grid; place-items:center; font-size:12px; color:var(--muted-2);}
+.slot .v img{width:100%; height:100%; object-fit:cover; display:block;}
+.slot .bts{display:flex; gap:6px; flex-wrap:wrap;}
+.slot input[type=range]{padding:0; accent-color:var(--yellow);}
+.slot .enc{display:grid; grid-template-columns:auto 1fr; gap:4px 10px; align-items:center; font-size:12px; color:var(--muted-2);}
+.slot a{color:inherit;}
+.visor{border:1px solid var(--line-2); border-radius:18px; background:#2a2827; height:calc(100vh - 260px); min-height:420px; overflow-y:auto; padding:14px;}
+.visor .hj{position:relative; overflow:hidden; margin:0 auto 14px; background:#fff; box-shadow:0 6px 24px rgba(0,0,0,.4);}
+.visor .hj:last-child{margin-bottom:0;}
+.acc-pdf{display:flex; flex-direction:column; gap:10px;}
+.pdfs{display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:14px;}
+.pd{border:1px solid var(--line); border-radius:var(--r-md); overflow:hidden; background:#141414; display:flex; flex-direction:column;}
+.pd .im{height:130px; background:#26211f center/cover;}
+.pd .tx{padding:12px 14px; display:flex; flex-direction:column; gap:6px; flex:1;}
+.pd b{font-size:15px; line-height:1.3;}
+.pd .meta{font-size:12.5px; color:var(--muted-2); line-height:1.45;}
+.pd .acc{display:flex; gap:6px; flex-wrap:wrap; margin-top:auto; padding-top:6px;}
+@media (max-width:1100px){ .ct-grid{grid-template-columns:minmax(0,1fr);} .prev-col{position:static;} }
+@media (max-width:700px){ .g3,.g3[style],.g4{grid-template-columns:1fr 1fr;} .portal-main{padding:28px 16px;} .us-grid{grid-template-columns:repeat(3,1fr);} .fl2{grid-template-columns:1fr;} .ct-form{padding:14px;} }
+</style>
+</head>
+<body>
+
+<div class="page-frame" style="max-width:none;">
+<div class="portal-shell">
+  <div class="portal-sidebar"></div>
+
+  <div class="portal-main">
+    <div style="margin-bottom:24px;">
+      <div class="mono" style="color:var(--yellow); font-size:12px; letter-spacing:.1em; margin-bottom:6px;">HERRAMIENTAS</div>
+      <h1 style="font-size:34px;">Generador de PDFs</h1>
+      <p style="color:var(--muted); font-size:14px; max-width:66ch; margin-top:8px; line-height:1.55;">Cargá la información de una salida y descargá el PDF con la estética de tu agencia: portada, qué incluye, hoteles, vuelos, itinerario y precio. Los PDFs guardados los ve todo tu equipo.</p>
+    </div>
+
+    <div class="js-estado" role="status" style="color:var(--muted);">Cargando…</div>
+
+    <section class="card js-vista-lista" style="padding:20px;" hidden>
+      <div class="top-acc">
+        <div class="sec-t">PDFs guardados</div>
+        <button type="button" class="btn btn-primary sm js-nuevo" style="min-height:42px; padding:0 18px;">+ Nuevo PDF</button>
+      </div>
+      <div class="aviso js-borrador" style="margin-bottom:14px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;" hidden></div>
+      <div class="pdfs js-lista"></div>
+      <div class="hint js-lista-vacia" hidden>Todavía no hay PDFs. Tocá "Nuevo PDF" para armar el primero.</div>
+    </section>
+
+    <div class="ct-grid js-vista-editor" hidden>
+      <form class="card ct-form js-form" novalidate autocomplete="off">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+          <button type="button" class="mini js-volver">‹ Volver a los PDFs</button>
+          <span class="hint js-editando" role="status"></span>
+        </div>
+
+        <div class="ia-box js-ia">
+          <div class="sec-t">Empezá por acá: pegá la info de la salida</div>
+          <div class="hint" style="color:var(--muted); font-size:13px;">Texto, capturas o PDF del operador, tal como te llegó. También podés pegar capturas con Ctrl+V o arrastrarlas acá. La IA completa todos los campos de abajo y te marca lo que falta o no cierra. Si preferís, cargalos a mano.</div>
+          <textarea class="js-ia-texto" maxlength="24000" aria-label="Información de la salida" placeholder="Ej: Sueños del Oeste. Salida 27 de mayo. Día 1: Los Ángeles. Recepción en el aeropuerto… Precio por persona en base doble USD 6590…"></textarea>
+          <div class="adj-lista js-ia-nombre" aria-live="polite"></div>
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:13px; color:var(--muted);">
+            <button type="button" class="mini js-ia-subir">Adjuntar capturas o PDF</button>
+            <span class="js-ia-cuenta">Hasta 5 archivos.</span>
+            <input type="file" class="js-ia-file" accept="image/*,application/pdf" multiple hidden>
+          </div>
+          <div class="aviso err js-ia-err" role="alert" hidden></div>
+          <button type="button" class="btn btn-primary sm js-ia-go" style="justify-content:center;">Completar con IA · 1 crédito</button>
+          <div class="hint js-ia-cred"></div>
+        </div>
+        <div class="aviso js-dudas" hidden></div>
+
+        <details class="sec" open><summary>Portada</summary><div class="in">
+          <div><label for="f-titulo">Título del viaje</label><textarea id="f-titulo" data-p="titulo" rows="2" maxlength="60" placeholder="Ej: Sueños del Oeste"></textarea></div>
+          <div class="g2">
+            <div><label for="f-fechas">Fechas</label><input id="f-fechas" data-p="fechas" maxlength="50" placeholder="27 de Mayo al 12 de Junio 2027"></div>
+            <div><label for="f-etiqueta">Etiqueta amarilla</label><input id="f-etiqueta" data-p="etiqueta" maxlength="34" placeholder="+ 5 noches en Miami"></div>
+          </div>
+          <div><label for="f-dist">Distintivo blanco</label><input id="f-dist" data-p="distintivo" maxlength="42" placeholder="Grupal acompañada - 15 noches en total"></div>
+          <div><label for="f-rec">Recorrido</label><input id="f-rec" data-p="recorrido" maxlength="220" placeholder="Los Ángeles - San Diego - Las Vegas"></div>
+          <div class="js-slot-portada"></div>
+          <div class="hint">Lo que dejes vacío no aparece en el PDF.</div>
+        </div></details>
+
+        <details class="sec" open><summary>Precio y promoción</summary><div class="in">
+          <div class="g4">
+            <div><label for="f-desde">Texto</label><input id="f-desde" data-p="precio.desde" maxlength="16"></div>
+            <div><label for="f-monto">Precio</label><input id="f-monto" data-p="precio.monto" inputmode="decimal" maxlength="12" placeholder="6590"></div>
+            <div><label for="f-moneda">Moneda</label><select id="f-moneda" data-p="precio.moneda"><option value="usd">usd</option><option value="ars">ars</option><option value="eur">eur</option></select></div>
+            <div><label for="f-base">Aclaración</label><input id="f-base" data-p="precio.base" maxlength="34"></div>
+          </div>
+          <div class="g3">
+            <div><label for="f-p1">Promo: para quién</label><input id="f-p1" data-p="promo.titulo" maxlength="36" placeholder="Primeros 10 pasajeros"></div>
+            <div><label for="f-p2">Promo: beneficio</label><input id="f-p2" data-p="promo.destacado" maxlength="26" placeholder="100 usd de descuento"></div>
+            <div><label for="f-p3">Promo: condición</label><input id="f-p3" data-p="promo.detalle" maxlength="44" placeholder="Para reservas hasta el 10 de Enero"></div>
+          </div>
+          <div><label>Precios por base u opción</label><div class="lista js-tarifas"></div></div>
+          <button type="button" class="mini" data-add="tarifas" style="align-self:flex-start;">+ Precio</button>
+        </div></details>
+
+        <details class="sec"><summary>Qué incluye<small class="js-n-incluye"></small></summary><div class="in">
+          <div class="lista js-incluye"></div>
+          <button type="button" class="mini" data-add="incluye" style="align-self:flex-start;">+ Servicio incluido</button>
+          <div><label for="f-no">No incluye (uno por línea)</label><textarea id="f-no" class="js-lineas" data-p="noIncluye" rows="4"></textarea></div>
+        </div></details>
+
+        <details class="sec"><summary>Vuelos<small class="js-n-vuelos"></small></summary><div class="in">
+          <div class="lista js-vuelos"></div>
+          <button type="button" class="mini" data-add="vuelos" style="align-self:flex-start;">+ Tramo</button>
+        </div></details>
+
+        <details class="sec"><summary>Hoteles<small class="js-n-hoteles"></small></summary><div class="in">
+          <div class="hint">Con un solo hotel, el PDF muestra su ficha con foto. Con dos o más, una tabla.</div>
+          <div class="lista js-hoteles"></div>
+          <button type="button" class="mini" data-add="hoteles" style="align-self:flex-start;">+ Hotel</button>
+        </div></details>
+
+        <details class="sec"><summary>Itinerario<small class="js-n-itinerario"></small></summary><div class="in">
+          <div class="lista js-itinerario"></div>
+          <button type="button" class="mini" data-add="itinerario" style="align-self:flex-start;">+ Día</button>
+          <div class="js-hojas-t" hidden><div class="sec-t" style="margin:8px 0 4px;">Hojas del itinerario</div><div class="hint">Los días se reparten solos. Cada hoja puede llevar su título y su foto.</div></div>
+          <div class="lista js-hojas"></div>
+        </div></details>
+
+        <details class="sec"><summary>Reserva y datos importantes</summary><div class="in">
+          <div class="sec-t">Cómo reservás (3 pasos)</div>
+          <div class="lista js-pasos"></div>
+          <div class="sec-t" style="margin-top:6px;">Antes de viajar</div>
+          <div class="lista js-antes"></div>
+          <button type="button" class="mini" data-add="antes" style="align-self:flex-start;">+ Dato importante</button>
+        </div></details>
+
+        <details class="sec"><summary>Cierre y legales</summary><div class="in">
+          <div class="g2">
+            <div><label for="f-cierre">Llamado</label><input id="f-cierre" data-p="cierre" maxlength="22"></div>
+            <div><label for="f-contacto">Contacto</label><input id="f-contacto" data-p="contacto" maxlength="48"></div>
+          </div>
+          <div><label for="f-leg">Legales</label><textarea id="f-leg" data-p="legales" rows="4" maxlength="450"></textarea></div>
+        </div></details>
+      </form>
+
+      <aside class="prev-col">
+        <div class="hint js-paginas" style="display:flex; justify-content:space-between;"></div>
+        <div class="visor js-visor" tabindex="0" role="region" aria-label="Vista previa del PDF"></div>
+        <div class="acc-pdf">
+          <div class="aviso js-avisos" hidden></div>
+          <div class="aviso err js-err" role="alert" hidden></div>
+          <button type="button" class="btn btn-primary sm js-pdf" style="justify-content:center;">Descargar PDF</button>
+          <div class="g2">
+            <button type="button" class="btn btn-ghost sm js-guardar" style="justify-content:center;">Guardar</button>
+            <button type="button" class="btn btn-ghost sm js-html" style="justify-content:center;">Descargar HTML</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Buscador de fotos: se mueve adentro de la foto que se está eligiendo -->
+    <div class="js-us" style="display:flex; flex-direction:column; gap:8px;" hidden>
+      <div class="us-row" style="grid-template-columns:1fr auto;"><input type="search" class="js-us-q" maxlength="80" aria-label="Buscar fotos en Unsplash" placeholder="En inglés suele haber más resultados"><button type="button" class="mini js-us-go">Buscar</button></div>
+      <div class="us-grid js-us-grid"></div>
+      <button type="button" class="mini js-us-mas" hidden>Ver más fotos</button>
+      <div class="hint js-us-msg" role="status"></div>
+    </div>
+    <input type="file" class="js-file-foto" accept="image/*" hidden>
+  </div>
+</div>
+</div>
+
+<script src="js/portal.js"></script>
+<script src="js/pdf/motor.js"></script>
+<script>
+(async function () {
+  const s = Portal.requerirSesion(); if (!s) return;
+  Portal.sidebar('pdfs');
+  Portal.abrir(s.slug, s.code).then(d => Portal.sidebar('pdfs', d)).catch(e => { if (e.message === 'codigo') Portal.salir(); });
+  const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)], esc = Portal.esc, M = MotorPDF;
+  const estado = t => { $('.js-estado').textContent = t; $('.js-estado').hidden = !t; };
+  const copia = o => JSON.parse(JSON.stringify(o));
+
+  if (!(await Portal.tienePdf())) { estado('El Generador de PDFs todavía no está activado para tu agencia. Escribinos y lo configuramos con tu estética.'); return; }
+  const DIR = 'pdfs/' + encodeURIComponent(s.slug) + '/';
+  await new Promise((ok, mal) => { const e = document.createElement('script'); e.src = DIR + 'plantilla.js'; e.onload = ok; e.onerror = mal; document.head.appendChild(e); }).catch(() => {});
+  const PL = window.PlantillaPDF;
+  if (!PL) { estado('No pudimos cargar la plantilla de tu agencia. Probá recargar.'); return; }
+  const url = f => new URL(DIR + f, location.href).href;
+  const FUENTES = PL.fuentes.map(f => ({ family: f.family, weight: f.weight, url: url(f.file) }));
+  await Promise.all(FUENTES.map(f => new FontFace(f.family, `url(${f.url})`, { weight: String(f.weight) }).load().then(x => document.fonts.add(x)))).catch(() => {});
+  M.iniciar(PL.css);
+  const H = { ...M, url };
+
+  async function api(ruta, body) {
+    const r = await fetch(ruta, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ slug: s.slug, code: s.code, ...body }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401) { guardarBorrador(); Portal.salir(); throw new Error('sesion'); }
+    if (!r.ok) { const e = new Error(j.error || 'red'); e.datos = j; throw e; }
+    return j;
+  }
+  const pdfs = b => api('/api/pdfs', b);
+
+  // ---------- Datos ----------
+  const vacio = () => copia({ titulo: '', etiqueta: '', fechas: '', distintivo: '', recorrido: '', promo: { titulo: '', destacado: '', detalle: '' }, precio: { desde: 'desde', monto: '', moneda: 'usd', base: '' },
+    incluye: [], noIncluye: [], vuelos: [], hoteles: [], itinerario: [], hojas: [], tarifas: [], pasos: [], antes: [], cierre: '', contacto: '', legales: '', portada: null, busquedaPortada: '', ...PL.base });
+  let d = vacio(), id = null, version = '', cambios = false, dudas = [], abierto = false;
+
+  // Borrador: lo que se está editando queda en esta compu hasta que se guarda
+  const KB = 'kickstart.pdf.' + s.slug;
+  function guardarBorrador() { if (!abierto || !cambios) return; try { localStorage.setItem(KB, JSON.stringify({ d, id, version, dudas, t: Date.now() })); } catch (e) {} }
+  const leerBorrador = () => { try { return JSON.parse(localStorage.getItem(KB) || 'null'); } catch (e) { return null; } };
+  const borrarBorrador = () => { try { localStorage.removeItem(KB); } catch (e) {} };
+  addEventListener('pagehide', guardarBorrador);
+
+  // ---------- Lista ----------
+  const hace = iso => { const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? 'recién' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : new Date(iso).toLocaleDateString('es-AR'); };
+  async function cargarLista() {
+    const b = leerBorrador(), cb = $('.js-borrador'); cb.hidden = !b;
+    if (b) cb.innerHTML = `<span style="flex:1; min-width:200px;">Tenés cambios sin guardar en "${esc((b.d.titulo || 'PDF sin título').replace(/\n/g, ' '))}".</span><button type="button" class="mini js-seguir">Seguir editando</button><button type="button" class="mini del js-descartar">Descartar</button>`;
+    try {
+      const l = (await pdfs({ accion: 'lista' })).pdfs || []; estado('');
+      $('.js-lista-vacia').hidden = l.length > 0;
+      $('.js-lista').innerHTML = l.map(p => `<div class="pd"><div class="im" ${p.portada ? `style="background-image:url('${esc(p.portada.url.replace('w=2160', 'w=500'))}')"` : ''}></div><div class="tx"><b>${esc(p.titulo)}${p.etiqueta ? ` ${esc(p.etiqueta)}` : ''}</b>
+        <div class="meta">${[p.fechas, p.precio && p.precio.monto ? `${p.precio.monto} ${p.precio.moneda}` : ''].filter(Boolean).map(esc).join(' · ')}<br>Guardado ${esc(hace(p.actualizado))}</div>
+        <div class="acc"><button type="button" class="mini" data-abrir="${esc(p.id)}">Abrir</button><button type="button" class="mini" data-duplicar="${esc(p.id)}">Duplicar</button><button type="button" class="mini del" data-borrar="${esc(p.id)}">Borrar</button></div></div></div>`).join('');
+    } catch (e) { if (e.message !== 'sesion') estado('No pudimos traer los PDFs guardados. Podés armar uno nuevo igual, o recargar.'); }
+  }
+  $('.js-borrador').addEventListener('click', e => {
+    if (e.target.closest('.js-seguir')) { const b = leerBorrador(); if (b) { abrir(b.d, b.id, b.version); cambios = true; ponerDudas(b.dudas || []); $('.js-editando').textContent = 'Cambios sin guardar'; } }
+    if (e.target.closest('.js-descartar')) { borrarBorrador(); $('.js-borrador').hidden = true; }
+  });
+  $('.js-lista').addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const k = b.dataset.abrir || b.dataset.duplicar || b.dataset.borrar;
+    if (b.dataset.borrar && !b.dataset.seguro) { b.dataset.seguro = 1; b.textContent = '¿Seguro? Borrar'; setTimeout(() => { delete b.dataset.seguro; b.textContent = 'Borrar'; }, 4000); return; }
+    b.disabled = true;
+    try {
+      if (b.dataset.borrar) { await pdfs({ accion: 'borrar', id: k }); return cargarLista(); }
+      const r = await pdfs({ accion: 'leer', id: k });
+      if (b.dataset.duplicar) { abrir(r.datos, null, ''); cambio(); $('.js-editando').textContent = 'Copia sin guardar: cambiá lo que haga falta'; }
+      else abrir(r.datos, r.id, r.actualizado);
+    } catch (err) { if (err.message !== 'sesion') estado('No se pudo. Probá de nuevo.'); }
+    finally { b.disabled = false; }
+  });
+  $('.js-nuevo').onclick = () => { if (leerBorrador() && !confirmarNuevo()) return; abrir(null, null, ''); };
+  // Si hay un borrador, el primer toque avisa; el segundo empieza de cero
+  let avisoNuevo = false;
+  function confirmarNuevo() { if (avisoNuevo) { borrarBorrador(); avisoNuevo = false; return true; } avisoNuevo = true; const b = $('.js-nuevo'); b.textContent = 'Perder los cambios y empezar'; setTimeout(() => { avisoNuevo = false; b.textContent = '+ Nuevo PDF'; }, 4000); return false; }
+
+  function abrir(datos, _id, _version) {
+    d = Object.assign(vacio(), datos ? copia(datos) : {}); id = _id || null; version = _version || ''; cambios = false; abierto = true; us.slot = null;
+    $('.js-ia-texto').value = ''; adjuntos = []; pintarAdjuntos(); iaErr(''); ponerDudas([]); error('');
+    $('.js-editando').textContent = id ? 'Guardado' : 'PDF nuevo';
+    $('.js-vista-lista').hidden = true; $('.js-vista-editor').hidden = false; estado('');
+    pintarTodo(); scrollTo(0, 0);
+  }
+  $('.js-volver').onclick = () => { guardarBorrador(); abierto = false; guardarUs(); $('.js-vista-editor').hidden = true; $('.js-vista-lista').hidden = false; cargarLista(); };
+
+  // ---------- Formulario ----------
+  const leer = p => p.split('.').reduce((o, k) => o == null ? undefined : o[k], d);
+  const poner = (p, v) => { const ks = p.split('.'); let o = d; ks.slice(0, -1).forEach((k, i) => { if (o[k] == null) o[k] = /^\d+$/.test(ks[i + 1]) ? [] : {}; o = o[k]; }); o[ks[ks.length - 1]] = v; };
+  function cargarCampos(raiz) {
+    raiz.querySelectorAll('[data-p]').forEach(el => { const v = leer(el.dataset.p); el.value = el.classList.contains('js-lineas') ? (v || []).join('\n') : v == null ? '' : v; });
+  }
+  let tb = null;
+  function cambio() { cambios = true; $('.js-editando').textContent = 'Cambios sin guardar'; clearTimeout(tb); tb = setTimeout(guardarBorrador, 600); vista(); }
+  $('.js-form').addEventListener('input', e => {
+    const el = e.target.closest('[data-p]'); if (!el) return;
+    poner(el.dataset.p, el.classList.contains('js-lineas') ? el.value.split('\n').map(x => x.trim()).filter(Boolean) : el.type === 'range' ? +el.value : el.value);
+    error(''); cambio();
+  });
+  $('.js-form').addEventListener('change', e => {
+    // Total por habitación: se completa solo si está vacío y la base dice cuántos pasajeros son
+    const m = /^tarifas\.(\d+)\.(porPersona|base)$/.exec((e.target.dataset && e.target.dataset.p) || ''); if (!m) return;
+    const t = d.tarifas[+m[1]], n = /(\d+)\s*(adult|pasaj|pax)/i.exec(t.base || ''), q = n ? +n[1] : /doble/i.test(t.base) ? 2 : /triple/i.test(t.base) ? 3 : /cu[áa]druple/i.test(t.base) ? 4 : /single|individual/i.test(t.base) ? 1 : 0;
+    const v = /^\s*(\d+)\s*([a-z$]*)\s*$/i.exec(t.porPersona || '');
+    if (q && v && !t.total) { t.total = (v[1] * q + ' ' + v[2]).trim(); pintar('tarifas'); cambio(); }
+  });
+  $('.js-form').addEventListener('submit', e => e.preventDefault());
+
+  const inp = (p, l, ex = '') => `<div><label>${l}<input data-p="${p}" ${ex} style="margin-top:5px"></label></div>`;
+  const solo = (p, l, ex = '') => `<input data-p="${p}" aria-label="${l}" placeholder="${l}" ${ex}>`;
+  const orden = (l, i) => `<div class="ord"><button type="button" class="mini" data-mover="${l}.${i}" data-dir="-1" aria-label="Subir" ${i ? '' : 'disabled'}>↑</button><button type="button" class="mini" data-mover="${l}.${i}" data-dir="1" aria-label="Bajar" ${i < d[l].length - 1 ? '' : 'disabled'}>↓</button><button type="button" class="mini del" data-quitar="${l}.${i}" aria-label="Quitar">Quitar</button></div>`;
+  const FILA = {
+    incluye: i => `<div class="fl2">${solo(`incluye.${i}.titulo`, 'Ej: 10 desayunos', 'maxlength="40"')}${solo(`incluye.${i}.detalle`, 'Detalle (opcional)', 'maxlength="110"')}${orden('incluye', i)}</div>`,
+    tarifas: i => `<div class="fl2" style="--c:1.5fr 1fr 1fr auto;">${solo(`tarifas.${i}.base`, 'Ej: Doble (2 adultos)', 'maxlength="60"')}${solo(`tarifas.${i}.porPersona`, 'Por persona', 'maxlength="20"')}${solo(`tarifas.${i}.total`, 'Total', 'maxlength="20"')}${orden('tarifas', i)}</div>`,
+    antes: i => `<div class="fl2">${solo(`antes.${i}.titulo`, 'Ej: Visa', 'maxlength="36"')}${solo(`antes.${i}.texto`, 'Qué tiene que saber el pasajero', 'maxlength="380"')}${orden('antes', i)}</div>`,
+    pasos: i => `<div class="fl2" style="--c:minmax(0,1fr) minmax(0,1.8fr);">${solo(`pasos.${i}.titulo`, 'Paso ' + (i + 1), 'maxlength="26"')}${solo(`pasos.${i}.texto`, 'Explicación', 'maxlength="130"')}</div>`,
+    vuelos: i => `<div class="item"><div class="item-h">Tramo ${i + 1}${orden('vuelos', i)}</div><div class="g3">${inp(`vuelos.${i}.tramo`, 'Tramo', 'maxlength="14" placeholder="Ida"')}${inp(`vuelos.${i}.fecha`, 'Fecha', 'maxlength="18" placeholder="02/03/2027"')}${inp(`vuelos.${i}.vuelo`, 'Vuelo', 'maxlength="20" placeholder="CM 361"')}</div><div class="g2">${inp(`vuelos.${i}.ruta`, 'Ruta', 'maxlength="66" placeholder="Córdoba - Panamá - Punta Cana"')}${inp(`vuelos.${i}.horario`, 'Sale - Llega', 'maxlength="26" placeholder="01:50 - 11:30"')}</div></div>`,
+    hoteles: i => `<div class="item"><div class="item-h">Hotel ${i + 1}${orden('hoteles', i)}</div><div class="g2">${inp(`hoteles.${i}.nombre`, 'Hotel', 'maxlength="76"')}${inp(`hoteles.${i}.destino`, 'Destino', 'maxlength="38"')}</div><div class="g3">${inp(`hoteles.${i}.noches`, 'Noches', 'maxlength="4" inputmode="numeric"')}${inp(`hoteles.${i}.regimen`, 'Régimen', 'maxlength="44"')}${inp(`hoteles.${i}.habitacion`, 'Habitación', 'maxlength="60"')}</div>${d.hoteles.length === 1 ? `${inp(`hoteles.${i}.zona`, 'Ubicación', 'maxlength="76"')}<div><label>Descripción<textarea data-p="hoteles.${i}.descripcion" rows="3" maxlength="380" style="margin-top:5px"></textarea></label></div>${slot(`hoteles.${i}.foto`, 'Foto del hotel')}` : ''}</div>`,
+    itinerario: i => `<div class="item"><div class="item-h"><span>${esc(d.itinerario[i].dia || 'Día')}</span>${orden('itinerario', i)}</div><div class="g3" style="--c3:110px minmax(0,1.6fr) minmax(0,1fr);">${inp(`itinerario.${i}.dia`, 'Día', 'maxlength="14"')}${inp(`itinerario.${i}.titulo`, 'Título', 'maxlength="84" placeholder="Los Ángeles → San Diego"')}${inp(`itinerario.${i}.noche`, 'Noche en', 'maxlength="44"')}</div><textarea data-p="itinerario.${i}.texto" rows="3" maxlength="680" aria-label="Qué se hace ese día" placeholder="Qué se hace ese día"></textarea></div>`,
+  };
+  const NUEVO = { incluye: () => ({ titulo: '', detalle: '' }), tarifas: () => ({ base: '', porPersona: '', total: '' }), antes: () => ({ titulo: '', texto: '' }), vuelos: () => ({ tramo: d.vuelos.length === 0 ? 'Ida' : d.vuelos.length === 1 ? 'Vuelta' : '', fecha: '', ruta: '', horario: '', vuelo: '' }),
+    hoteles: () => ({ destino: '', nombre: '', noches: '', zona: '', habitacion: '', regimen: '', descripcion: '', foto: null }), itinerario: () => ({ dia: 'Día ' + (d.itinerario.length + 1), titulo: '', texto: '', noche: '', busquedaFoto: '' }) };
+  const LIM = { incluye: 24, tarifas: 12, antes: 12, vuelos: 10, hoteles: 20, itinerario: 40 };
+  function pintar(l) {
+    guardarUs();
+    const el = $('.js-' + l); el.innerHTML = d[l].map((x, i) => FILA[l](i)).join(''); cargarCampos(el);
+    const n = $('.js-n-' + l); if (n) n.textContent = d[l].length ? d[l].length : 'Sin cargar';
+    if (l === 'hoteles') ponerUs();
+  }
+  $('.js-form').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.add) { const l = b.dataset.add; if (d[l].length >= LIM[l]) return; d[l].push(NUEVO[l]()); pintar(l); cambio(); const fs = $('.js-' + l).lastElementChild.querySelectorAll('input'); if (fs[0]) fs[0].focus(); }
+    if (b.dataset.quitar) { const [l, i] = b.dataset.quitar.split('.'); d[l].splice(+i, 1); pintar(l); cambio(); }
+    if (b.dataset.mover) { const [l, k] = b.dataset.mover.split('.'), i = +k, j = i + +b.dataset.dir; if (j < 0 || j >= d[l].length) return; [d[l][i], d[l][j]] = [d[l][j], d[l][i]]; pintar(l); cambio(); }
+    if (b.dataset.fBuscar) abrirUs(b.dataset.fBuscar);
+    if (b.dataset.fSubir) { us.slot = b.dataset.fSubir; marcarSlot(); $('.js-file-foto').click(); }
+    if (b.dataset.fQuitar) { poner(b.dataset.fQuitar, null); pintarSlots(); cambio(); }
+  });
+
+  // ---------- Fotos ----------
+  function slot(k, nombre) {
+    const f = leer(k), c = f && f.credito;
+    return `<div class="slot" data-slot="${k}"><div class="f"><div class="v">${f ? `<img src="${esc(f.url.replace('w=2160', 'w=400'))}" alt="">` : 'Sin foto'}</div><div style="display:flex; flex-direction:column; gap:8px; min-width:0;"><div style="font-size:13px; font-weight:600;">${nombre}</div>
+      <div class="bts"><button type="button" class="mini" data-f-buscar="${k}">Buscar foto</button><button type="button" class="mini" data-f-subir="${k}">Subir foto</button>${f ? `<button type="button" class="mini del" data-f-quitar="${k}">Quitar</button>` : ''}</div>
+      ${f ? `<div class="enc"><span>Mover ↔</span><input type="range" min="0" max="100" data-p="${k}.x" aria-label="Encuadre horizontal"><span>Mover ↕</span><input type="range" min="0" max="100" data-p="${k}.y" aria-label="Encuadre vertical"></div>` : '<div class="hint">También podés copiar una imagen y pegarla con Ctrl+V.</div>'}
+      ${c ? `<div class="hint">Foto de <a href="${esc(c.autorUrl)}" target="_blank" rel="noopener">${esc(c.autor)}</a> en <a href="${esc(c.unsplashUrl)}" target="_blank" rel="noopener">Unsplash</a></div>` : ''}</div></div></div>`;
+  }
+  let nHojas = -1, itin = [];
+  function pintarHojas() {
+    guardarUs();
+    $('.js-hojas-t').hidden = !itin.length;
+    $('.js-hojas').innerHTML = itin.map((h, i) => `<div class="item"><div class="item-h">Hoja ${i + 1} · ${esc(rango(h))}</div>${inp(`hojas.${i}.titulo`, 'Título de la hoja', `maxlength="36" placeholder="${esc(h.titulo)}"`)}${slot(`hojas.${i}.foto`, 'Foto de la hoja')}</div>`).join('');
+    cargarCampos($('.js-hojas')); ponerUs();
+  }
+  const rango = h => { const a = d.itinerario[h.desde] || {}, z = d.itinerario[h.hasta - 1] || {}; return h.hasta - h.desde > 1 ? `${a.dia} a ${z.dia}` : a.dia || ''; };
+  function pintarSlots() { guardarUs(); $('.js-slot-portada').innerHTML = slot('portada', 'Foto de portada'); cargarCampos($('.js-slot-portada')); if (d.hoteles.length === 1) pintar('hoteles'); pintarHojas(); ponerUs(); }
+  const us = { slot: null, q: '', pagina: 1, paginas: 0, fotos: [] }, cajaUs = $('.js-us'), casaUs = cajaUs.parentNode;
+  // el buscador vive afuera del formulario mientras se redibuja, para no perder los resultados
+  function guardarUs() { if (cajaUs.parentNode !== casaUs) { cajaUs.hidden = true; casaUs.appendChild(cajaUs); } }
+  function marcarSlot() { $$('.slot').forEach(x => x.classList.toggle('act', x.dataset.slot === us.slot)); }
+  function ponerUs() { marcarSlot(); const x = us.slot && us.abierto && $(`[data-slot="${us.slot}"]`); if (x) { x.appendChild(cajaUs); cajaUs.hidden = false; } }
+  function abrirUs(k) {
+    if (us.slot === k && us.abierto && !cajaUs.hidden) { us.abierto = false; guardarUs(); return; }
+    const otro = us.slot !== k; us.slot = k; us.abierto = true; ponerUs();
+    if (otro || !us.fotos.length) { $('.js-us-q').value = sugerir(k); if ($('.js-us-q').value) buscar(false); else { us.fotos = []; $('.js-us-grid').innerHTML = ''; $('.js-us-msg').textContent = 'Escribí qué foto buscás.'; } }
+    $('.js-us-q').focus({ preventScroll: true });
+  }
+  function sugerir(k) {
+    if (k === 'portada') return d.busquedaPortada || d.titulo.replace(/\n/g, ' ');
+    let m = /^hojas\.(\d+)/.exec(k); if (m) { const h = itin[+m[1]]; const x = h && d.itinerario.slice(h.desde, h.hasta).find(z => z.busquedaFoto || z.noche); return x ? x.busquedaFoto || x.noche : ''; }
+    m = /^hoteles\.(\d+)/.exec(k); return m ? `${d.hoteles[+m[1]].destino || d.titulo} hotel`.trim() : '';
+  }
+  async function buscar(mas) {
+    const q = $('.js-us-q').value.replace(/\s+/g, ' ').trim(); if (!q) return;
+    if (!mas) { us.q = q; us.pagina = 1; us.fotos = []; } else us.pagina++;
+    $('.js-us-msg').textContent = 'Buscando…';
+    try {
+      const j = await api('/api/fotos', { accion: 'buscar', q: us.q, pagina: us.pagina, orientacion: us.slot === 'portada' ? 'portrait' : 'landscape' });
+      us.fotos = us.fotos.concat(j.fotos || []); us.paginas = j.paginas || 0;
+      $('.js-us-grid').innerHTML = us.fotos.map((f, i) => `<button type="button" data-i="${i}" title="Foto de ${esc(f.autor)} en Unsplash"><img src="${esc(f.miniatura)}" alt="${esc(f.descripcion || us.q)}" loading="lazy"><span>${esc(f.autor)}</span></button>`).join('');
+      $('.js-us-mas').hidden = us.pagina >= us.paginas;
+      $('.js-us-msg').textContent = us.fotos.length ? 'Tocá una foto para ponerla.' : 'Sin resultados. Probá con otras palabras o en inglés.';
+    } catch (e) { if (e.message !== 'sesion') $('.js-us-msg').textContent = e.message === 'limite' ? 'Llegamos al límite de búsquedas de esta hora. Probá en un rato o subí una foto.' : e.message === 'sin_configurar' ? 'El buscador no está configurado: subí tu foto.' : 'No pudimos buscar. Probá de nuevo.'; }
+  }
+  const deUnsplash = f => ({ url: f.grande, x: 50, y: 50, credito: { autor: f.autor, autorUrl: f.autorUrl, unsplashUrl: f.unsplashUrl } });
+  function ponerFoto(k, foto) { poner(k, foto); us.abierto = false; pintarSlots(); cambio(); }
+  $('.js-us-go').onclick = () => buscar(false);
+  $('.js-us-q').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); buscar(false); } });
+  $('.js-us-mas').onclick = () => buscar(true);
+  $('.js-us-grid').addEventListener('click', e => { const b = e.target.closest('button'), f = b && us.fotos[+b.dataset.i]; if (!f || !us.slot) return; ponerFoto(us.slot, deUnsplash(f)); api('/api/fotos', { accion: 'usar', id: f.id }).catch(() => {}); });
+  // Subidas: hasta 2200 px (la portada ocupa la hoja entera) y bajando la calidad si pesa demasiado
+  const achicar = (f, max, tope) => new Promise((ok, mal) => { const im = new Image(), u = URL.createObjectURL(f); im.onload = () => { URL.revokeObjectURL(u); for (const [m, c] of [[max, .86], [max, .76], [max * .8, .76], [max * .6, .72]]) { const k = Math.min(1, m / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(im, 0, 0, cv.width, cv.height); const b = cv.toDataURL('image/jpeg', c).split(',')[1]; if (b.length <= tope) return ok(b); } mal(new Error('grande')); }; im.onerror = () => { URL.revokeObjectURL(u); mal(new Error('foto')); }; im.src = u; });
+  async function subir(f, k) {
+    const c = $(`[data-slot="${k}"] .v`); if (c) c.textContent = 'Subiendo…';
+    try { const j = await api('/api/cot', { accion: 'foto', tipo: 'image/jpeg', datos: await achicar(f, 2200, 1_580_000) }); ponerFoto(k, { url: j.url, x: 50, y: 50 }); error(''); }
+    catch (e) { if (e.message !== 'sesion') { pintarSlots(); error('No pudimos subir la foto. Probá con otra (JPG o PNG).'); } }
+  }
+  $('.js-file-foto').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f && us.slot) subir(f, us.slot); };
+  document.addEventListener('paste', e => {
+    if (!abierto || (e.target.closest && e.target.closest('.js-ia'))) return;
+    const f = [...((e.clipboardData && e.clipboardData.files) || [])].find(x => x.type.startsWith('image/')); if (!f) return;
+    e.preventDefault(); subir(f, us.slot && leer(us.slot.replace(/\.foto$/, '')) !== undefined ? us.slot : 'portada');
+  });
+
+  // ---------- Vista previa ----------
+  const visor = $('.js-visor'); let tv = null, ultima = { hojas: [], avisos: [] };
+  const vista = () => { clearTimeout(tv); tv = setTimeout(dibujar, 220); };
+  function maquetar() { ultima = PL.armar(d, H); itin = ultima.itinerario; return ultima; }
+  function dibujar() {
+    clearTimeout(tv); maquetar();
+    const ancho = Math.max(240, visor.clientWidth - 28), k = ancho / M.W;
+    while (visor.children.length > ultima.hojas.length) visor.lastChild.remove();
+    ultima.hojas.forEach((html, i) => {
+      let x = visor.children[i];
+      if (!x) { x = document.createElement('div'); x.className = 'hj'; x.innerHTML = '<div style="transform-origin:0 0"></div>'; visor.appendChild(x); M.raiz(x.firstChild, PL.css); }
+      x.style.width = ancho + 'px'; x.style.height = M.H * k + 'px'; x.firstChild.style.width = M.W + 'px'; x.firstChild.style.transform = `scale(${k})`;
+      if (x._html !== html) { x.firstChild.shadowRoot.querySelector('.kpdf').innerHTML = html; x._html = html; }
+    });
+    const firma = itin.map(h => h.desde + '-' + h.hasta + (d.itinerario[h.desde] || {}).dia).join('|');
+    if (firma !== nHojas) { nHojas = firma; if (!$('.js-hojas').contains(document.activeElement)) pintarHojas(); else nHojas = -1; }
+    $('.js-paginas').innerHTML = `<span>Vista previa</span><span>${ultima.hojas.length} hojas</span>`;
+    avisar();
+  }
+  addEventListener('resize', () => { if (abierto) vista(); });
+  function revisar() {
+    const a = [...ultima.avisos], corch = JSON.stringify({ ...d, busquedaPortada: '' }).match(/\[[^\]\["{]{2,60}\]/g);
+    if (corch) a.push('Quedaron datos sin completar: ' + [...new Set(corch)].slice(0, 20).join(', ') + '.');
+    if (d.titulo && !(d.precio.monto)) a.push('Falta el precio.');
+    if (d.titulo && !d.portada) a.push('Falta la foto de portada.');
+    return a;
+  }
+  function avisar() { const a = revisar(), c = $('.js-avisos'); c.hidden = !a.length; c.innerHTML = a.length ? '<b>Antes de mandarlo:</b><ul>' + a.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : ''; }
+  function ponerDudas(l) { dudas = l; const c = $('.js-dudas'); c.hidden = !l.length; c.innerHTML = l.length ? '<b>Revisá esto con el operador:</b><ul>' + l.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : ''; }
+  function pintarTodo() { cargarCampos($('.js-form')); ['incluye', 'vuelos', 'hoteles', 'itinerario', 'tarifas', 'antes'].forEach(pintar); while (d.pasos.length < 3) d.pasos.push({ titulo: '', texto: '' }); pintar('pasos'); nHojas = -1; maquetar(); pintarSlots(); visor.scrollTop = 0; dibujar(); }
+
+  // ---------- Descargar y guardar ----------
+  const error = t => { $('.js-err').textContent = t || ''; $('.js-err').hidden = !t; };
+  const archivo = () => `${(M.limpio(d.titulo).replace(/\s+/g, ' ').trim() || 'Paquete')} - ${PL.archivo}`.replace(/[\\/:*?"<>|]/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const bajar = (datos, tipo, nombre) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([datos], { type: tipo })); a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
+  // Dibuja todas las hojas en tamaño real, fuera de la pantalla, y espera las fotos
+  async function conHojas(f) {
+    const c = document.createElement('div'); c.setAttribute('aria-hidden', 'true'); c.style.cssText = `position:fixed;left:-20000px;top:0;width:${M.W}px`; document.body.appendChild(c);
+    try {
+      const r = M.raiz(c, PL.css); r.innerHTML = maquetar().hojas.join('');
+      await Promise.all([...r.querySelectorAll('img')].map(im => im.decode ? im.decode().catch(() => { throw new Error('foto'); }) : 0));
+      return await f([...r.querySelectorAll('.hoja')]);
+    } finally { c.remove(); }
+  }
+  async function descargar(btn, tipo) {
+    error(''); if (!d.titulo.trim()) { error('Poné el título del viaje.'); $('#f-titulo').focus(); return; }
+    const t = btn.textContent; btn.disabled = true; btn.textContent = 'Armando el archivo…';
+    try {
+      const titulo = M.limpio(d.titulo).replace(/\s+/g, ' ').trim() + ' - ' + PL.agencia;
+      if (tipo === 'pdf') bajar(await conHojas(h => M.aPDF(h, { fuentes: FUENTES, titulo, autor: PL.agencia, paso: (n, tot) => { btn.textContent = `Armando hoja ${n} de ${tot}…`; } })), 'application/pdf', archivo() + '.pdf');
+      else bajar(await conHojas(h => M.aHTML(h, { fuentes: FUENTES, titulo, css: PL.css })), 'text/html', archivo() + '.html');
+      if (cambios || !id) guardar(true);
+    } catch (e) { console.error(e); error(e.message === 'foto' ? 'Una de las fotos no se pudo cargar. Cambiala y probá de nuevo.' : 'No pudimos armar el archivo. Probá de nuevo.'); }
+    finally { btn.disabled = false; btn.textContent = t; }
+  }
+  $('.js-pdf').onclick = e => descargar(e.currentTarget, 'pdf');
+  $('.js-html').onclick = e => descargar(e.currentTarget, 'html');
+  let pisar = false;
+  async function guardar(solo) {
+    if (!d.titulo.trim()) { if (!solo) { error('Poné el título del viaje.'); $('#f-titulo').focus(); } return; }
+    const btn = $('.js-guardar'); btn.disabled = true; if (!solo) error('');
+    const foto = JSON.stringify(d);
+    try {
+      const r = await pdfs({ accion: 'guardar', id: id || undefined, version, pisar, datos: d });
+      id = r.id; version = r.actualizado; pisar = false; btn.textContent = 'Guardar';
+      if (JSON.stringify(d) === foto) { cambios = false; borrarBorrador(); $('.js-editando').textContent = 'Guardado'; }
+    } catch (e) {
+      if (e.message === 'cambiado') { pisar = true; btn.textContent = 'Guardar igual'; error('Otra persona de tu equipo guardó cambios en este PDF mientras lo editabas. Si tocás "Guardar igual", queda tu versión.'); }
+      else if (e.message === 'no_encontrado') { id = null; version = ''; error('Este PDF se borró de la lista. Tocá "Guardar" para guardarlo como nuevo.'); }
+      else if (e.message !== 'sesion') error(e.message === 'grande' ? 'El PDF quedó con demasiado texto para guardarlo. Acortá algo y probá de nuevo.' : 'No pudimos guardarlo. Tus cambios siguen en esta compu: probá de nuevo.');
+    } finally { btn.disabled = false; }
+  }
+  $('.js-guardar').onclick = () => guardar(false);
+
+  // ---------- IA ----------
+  let adjuntos = []; const MAX_ADJ = 5, MAX_B64 = 4_300_000;
+  function iaErr(t) { $('.js-ia-err').textContent = t || ''; $('.js-ia-err').hidden = !t; }
+  function pintarAdjuntos() {
+    $('.js-ia-nombre').innerHTML = adjuntos.map((a, i) => `<div class="adj">${a.tipo === 'application/pdf' ? '<div class="pdf">PDF</div>' : `<img src="data:image/jpeg;base64,${a.datos}" alt="">`}<span title="${esc(a.nombre)}">${esc(a.nombre)}</span><button type="button" data-adj="${i}" aria-label="Quitar ${esc(a.nombre)}">×</button></div>`).join('');
+    $('.js-ia-cuenta').textContent = adjuntos.length ? `${adjuntos.length} de ${MAX_ADJ} archivos.` : 'Hasta 5 archivos.';
+  }
+  $('.js-ia-nombre').addEventListener('click', e => { const b = e.target.closest('[data-adj]'); if (b) { adjuntos.splice(+b.dataset.adj, 1); pintarAdjuntos(); } });
+  const leerB64 = f => new Promise((ok, mal) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.onerror = mal; fr.readAsDataURL(f); });
+  async function sumar(lista) {
+    iaErr(''); const fs = [...lista].filter(f => f.type === 'application/pdf' || f.type.startsWith('image/'));
+    if (!fs.length) { iaErr('Subí imágenes (JPG o PNG) o un PDF.'); return; }
+    for (const f of fs) {
+      if (adjuntos.length >= MAX_ADJ) { iaErr(`Podés sumar hasta ${MAX_ADJ} archivos.`); break; }
+      try {
+        if (f.type === 'application/pdf' && f.size > 3.2 * 1024 * 1024) { iaErr('El PDF pesa más de 3 MB. Probá con capturas o pegá el texto.'); continue; }
+        const a = f.type === 'application/pdf' ? { tipo: f.type, datos: await leerB64(f) } : { tipo: 'image/jpeg', datos: await achicar(f, 2000, 2_000_000) };
+        if (adjuntos.reduce((n, x) => n + x.datos.length, 0) + a.datos.length > MAX_B64) { iaErr('Entre todos los archivos pesan demasiado. Quitá alguno o pegá parte de la info como texto.'); break; }
+        a.nombre = f.name && !/^image\.(png|jpe?g)$/i.test(f.name) ? f.name : `Captura ${adjuntos.length + 1}`; adjuntos.push(a);
+      } catch (e) { iaErr('No pudimos leer uno de los archivos. Probá con otro.'); }
+    }
+    pintarAdjuntos();
+  }
+  const cajaIa = $('.js-ia');
+  $('.js-ia-subir').onclick = () => $('.js-ia-file').click();
+  $('.js-ia-file').onchange = e => { const f = [...e.target.files]; e.target.value = ''; sumar(f); };
+  cajaIa.addEventListener('paste', e => { const f = [...((e.clipboardData && e.clipboardData.files) || [])]; if (!f.length || e.clipboardData.getData('text/plain')) return; e.preventDefault(); sumar(f); });
+  cajaIa.addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); cajaIa.classList.add('soltar'); } });
+  cajaIa.addEventListener('dragleave', e => { if (!cajaIa.contains(e.relatedTarget)) cajaIa.classList.remove('soltar'); });
+  cajaIa.addEventListener('drop', e => { cajaIa.classList.remove('soltar'); if (!e.dataTransfer.files.length) return; e.preventDefault(); sumar(e.dataTransfer.files); });
+  const cred = c => { if (c) $('.js-ia-cred').textContent = `Te quedan ${c.restantes} de ${c.limite} créditos este mes (los comparten todas las herramientas de IA).`; };
+  api('/api/ia', { accion: 'estado' }).then(j => cred(j.creditos)).catch(() => {});
+  const ERR = { vacio: 'Pegá la información, una captura o adjuntá un PDF.', tipo_archivo: 'Subí una imagen o un PDF.', archivo_grande: 'Los archivos son muy pesados. Probá con menos o pegá el texto.', sin_creditos: 'Te quedaste sin créditos este mes. Escribinos y te sumamos. Igual podés cargar todo a mano.', sin_configurar: 'La IA se está configurando. Podés cargar los datos a mano.', ia: 'La IA no pudo ordenar la información esta vez (no se descontó el crédito). Probá de nuevo o cargala a mano.' };
+  const esperar = ms => new Promise(r => setTimeout(r, ms));
+  $('.js-ia-go').onclick = async () => {
+    iaErr(''); const texto = $('.js-ia-texto').value.trim(); if (!texto && !adjuntos.length) { iaErr(ERR.vacio); return; }
+    const btn = $('.js-ia-go'); btn.disabled = true; btn.innerHTML = '<span class="gira"></span>Ordenando la información…';
+    const sesionPdf = d;   // si la persona sale a otro PDF mientras tanto, el resultado no lo pisa
+    try {
+      const { trabajo } = await pdfs({ accion: 'ia', texto, archivos: adjuntos.map(a => ({ tipo: a.tipo, datos: a.datos })) });
+      let r = null, fallas = 0; const fin = Date.now() + 240000;
+      while (!r) {
+        await esperar(3000); if (Date.now() > fin) throw new Error('ia');
+        try { const x = await pdfs({ accion: 'ia-estado', trabajo }); fallas = 0; if (x.estado === 'listo') r = x; }
+        catch (e) { if (e.datos && e.datos.error || ++fallas > 4) throw e; }   // un corte de internet no frena la espera
+      }
+      cred(r.creditos); if (d !== sesionPdf) return;
+      const x = r.resultado, b = PL.base;
+      d = Object.assign(vacio(), x, { portada: d.portada, hojas: d.hojas, precio: { ...x.precio, base: x.precio.base || b.precio.base }, pasos: x.pasos.length ? x.pasos : copia(b.pasos), cierre: d.cierre || b.cierre, contacto: d.contacto || b.contacto, legales: d.legales || b.legales });
+      ponerDudas([...(r.dudas || []), ...(r.sinItinerario ? ['El itinerario no se pudo ordenar esta vez: cargalo a mano o volvé a intentar.'] : [])]);
+      pintarTodo(); cambio(); btn.innerHTML = '<span class="gira"></span>Buscando fotos…';
+      await fotosSolas();
+    } catch (e) { if (e.message !== 'sesion') { iaErr(ERR[e.message] || ERR.ia); if (e.datos) cred(e.datos.creditos); } }
+    finally { btn.disabled = false; btn.textContent = 'Completar con IA · 1 crédito'; }
+  };
+  // Fotos sugeridas de Unsplash para la portada y las hojas del itinerario; la agencia las cambia si quiere
+  async function fotosSolas() {
+    const esta = d, usadas = new Set();
+    const traer = async (k, q, o) => {
+      const j = await api('/api/fotos', { accion: 'buscar', q, orientacion: o }), f = (j.fotos || []).find(z => !usadas.has(z.id)); if (!f || d !== esta) return;
+      usadas.add(f.id); poner(k, deUnsplash(f)); api('/api/fotos', { accion: 'usar', id: f.id }).catch(() => {});
+    };
+    try {
+      if (!d.portada && sugerir('portada')) await traer('portada', sugerir('portada'), 'portrait');
+      for (let i = 0; i < 12 && d === esta; i++) { maquetar(); if (i >= itin.length) break; const q = sugerir(`hojas.${i}.foto`); if (q && !(d.hojas[i] && d.hojas[i].foto)) await traer(`hojas.${i}.foto`, q, 'landscape'); }
+    } catch (e) {}
+    if (d === esta) { d.hojas = Array.from(d.hojas, x => x || { titulo: '', foto: null }); nHojas = -1; pintarSlots(); dibujar(); cambio(); }
+  }
+
+  $('.js-vista-lista').hidden = false;
+  cargarLista();
+})();
+</script>
+</body>
+</html>

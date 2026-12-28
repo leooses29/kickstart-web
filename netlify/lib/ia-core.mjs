@@ -183,7 +183,7 @@ export function extraerPersonas(texto) {
 }
 
 // --- Créditos ---
-async function leerCreditos(store, slug, mes) {
+export async function leerCreditos(store, slug, mes) {
   return (await store.get(`creditos/${slug}/${mes}`, { type: 'json' })) || { usados: 0, extra: 0 };
 }
 
@@ -192,7 +192,7 @@ export function limiteDe(datos, c, env) {
   return base + (Number(c.extra) || 0);
 }
 
-function resumenCreditos(datos, c, env, mes) {
+export function resumenCreditos(datos, c, env, mes) {
   const limite = limiteDe(datos, c, env);
   return { mes, usados: c.usados || 0, limite, restantes: Math.max(0, limite - (c.usados || 0)) };
 }
@@ -502,6 +502,16 @@ export async function manejarAdmin(body, deps) {
     const r = await store.get(b.key, { type: 'json' }); if (!r) continue;
     const a = agencias[r.slug] || (agencias[r.slug] = { slug: r.slug, agencia: r.agencia, guiones: 0, positivos: 0, negativos: 0, tokensEntrada: 0, tokensSalida: 0 });
     a.cotizaciones = (a.cotizaciones || 0) + 1;
+    const u = r.uso || {};
+    a.tokensEntrada += (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0);
+    a.tokensSalida += u.output_tokens || 0;
+  }
+  // PDFs armados con IA (usan los mismos créditos)
+  const lp = await store.list({ prefix: `pdfs/${mes}/` });
+  for (const b of lp.blobs || []) {
+    const r = await store.get(b.key, { type: 'json' }); if (!r) continue;
+    const a = agencias[r.slug] || (agencias[r.slug] = { slug: r.slug, agencia: r.agencia, guiones: 0, positivos: 0, negativos: 0, tokensEntrada: 0, tokensSalida: 0 });
+    a.pdfs = (a.pdfs || 0) + 1;
     const u = r.uso || {};
     a.tokensEntrada += (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0);
     a.tokensSalida += u.output_tokens || 0;
