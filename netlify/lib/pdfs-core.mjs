@@ -23,18 +23,19 @@ const foto = f => {
 // Deja los datos del PDF con la forma y los límites esperados (sirve para la IA y para lo que guarda la agencia)
 export function limpiarPdf(d) {
   d = O(d);
-  const promo = O(d.promo), precio = O(d.precio);
+  const promo = O(d.promo), precio = O(d.precio), num = (v, n) => S(v, 20).replace(/[^\d.,]/g, '').slice(0, n);
   return {
     titulo: T(d.titulo, 60), etiqueta: S(d.etiqueta, 40), fechas: S(d.fechas, 50), distintivo: S(d.distintivo, 48), recorrido: S(d.recorrido, 220),
     promo: { titulo: S(promo.titulo, 40), destacado: S(promo.destacado, 40), detalle: S(promo.detalle, 60) },
-    precio: { desde: S(precio.desde == null ? 'desde' : precio.desde, 16), monto: S(precio.monto, 14).replace(/[^\d.,]/g, ''), moneda: S(precio.moneda, 4).toLowerCase() || 'usd', base: S(precio.base, 44) },
+    precio: { desde: S(precio.desde == null ? 'desde' : precio.desde, 16), monto: S(precio.monto, 14).replace(/[^\d.,]/g, ''), moneda: S(precio.moneda, 4).toLowerCase() || 'usd', base: S(precio.base, 44),
+      forma: precio.forma === 'plan' ? 'plan' : 'precio', entrega: num(precio.entrega, 14), cuotas: num(precio.cuotas, 2), valorCuota: num(precio.valorCuota, 14) },
     incluye: L(d.incluye, 24).map(x => ({ titulo: S(O(x).titulo, 44), detalle: S(O(x).detalle, 120) })).filter(x => x.titulo || x.detalle),
     noIncluye: L(d.noIncluye, 14).map(x => S(x, 200)).filter(Boolean),
     vuelos: L(d.vuelos, 10).map(O).map(x => ({ tramo: S(x.tramo, 16), fecha: S(x.fecha, 20), ruta: S(x.ruta, 70), horario: S(x.horario, 30), vuelo: S(x.vuelo, 24) })).filter(x => x.ruta || x.fecha || x.vuelo),
     hoteles: L(d.hoteles, 20).map(O).map(x => ({ destino: S(x.destino, 40), nombre: S(x.nombre, 80), noches: S(x.noches, 6), zona: S(x.zona, 80), habitacion: S(x.habitacion, 80), regimen: S(x.regimen, 50), descripcion: S(x.descripcion, 400), foto: foto(x.foto) })).filter(x => x.nombre || x.destino),
     itinerario: L(d.itinerario, 40).map(O).map(x => ({ dia: S(x.dia, 16), titulo: S(x.titulo, 90), texto: S(x.texto, 700), noche: S(x.noche, 50), busquedaFoto: S(x.busquedaFoto, 60) })).filter(x => x.titulo || x.texto),
     hojas: L(d.hojas, 12).map(O).map(x => ({ titulo: S(x.titulo, 40), foto: foto(x.foto) })),
-    tarifas: L(d.tarifas, 12).map(O).map(x => ({ base: S(x.base, 60), porPersona: S(x.porPersona, 24), total: S(x.total, 24) })).filter(x => x.base || x.porPersona),
+    tarifas: L(d.tarifas, 12).map(O).map(x => ({ base: S(x.base, 60), porPersona: S(x.porPersona, 48), total: S(x.total, 48) })).filter(x => x.base || x.porPersona),
     pasos: L(d.pasos, 3).map(O).map(x => ({ titulo: S(x.titulo, 30), texto: S(x.texto, 140) })).filter(x => x.titulo || x.texto),
     antes: L(d.antes, 12).map(O).map(x => ({ titulo: S(x.titulo, 40), texto: S(x.texto, 400) })).filter(x => x.titulo || x.texto),
     cierre: S(d.cierre, 30), contacto: S(d.contacto, 80), legales: T(d.legales, 500),

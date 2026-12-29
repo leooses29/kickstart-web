@@ -47,10 +47,14 @@ window.PlantillaFlyer = {
       { id: 'promo3', label: 'Condición', max: 40, previo: '', valor: 'Para reservas hasta el 10 de Enero' }
     ]},
     { titulo: 'Precio', campos: [
-      { id: 'desde', label: 'Texto superior', max: 10, valor: 'desde', medio: true },
+      { id: 'forma', label: 'Cómo mostrar el precio', tipo: 'botones', opciones: ['Precio', 'Entrega + cuotas'], valor: 'Precio', previo: 'Precio' },
+      { id: 'desde', label: 'Texto superior', max: 18, valor: 'desde', medio: true, si: ['forma', 'Precio'] },
       { id: 'moneda', label: 'Moneda', tipo: 'select', opciones: ['usd', 'ars', '$', 'eur'], valor: 'usd', medio: true },
-      { id: 'precio', label: 'Precio', max: 10, hint: 'Solo el número. Si hay varios, el más bajo.', valor: '6590' },
-      { id: 'base', label: 'Aclaración', max: 28, valor: 'por persona - base doble' }
+      { id: 'precio', label: 'Precio', max: 16, hint: 'Solo el número. Si hay varios, el más bajo.', valor: '6590', si: ['forma', 'Precio'] },
+      { id: 'entrega', label: 'Entrega', max: 14, previo: '', hint: 'Solo el número. Ej: 1700', valor: '', si: ['forma', 'Entrega + cuotas'] },
+      { id: 'cuotas', label: 'Cantidad de cuotas', max: 2, previo: '', hint: 'Ej: 4', valor: '', medio: true, si: ['forma', 'Entrega + cuotas'] },
+      { id: 'valorCuota', label: 'Valor de cada cuota', max: 14, previo: '', hint: 'Ej: 1245', valor: '', medio: true, si: ['forma', 'Entrega + cuotas'] },
+      { id: 'base', label: 'Aclaración', max: 45, valor: 'por persona - base doble' }
     ]},
     { titulo: 'Legales', campos: [
       { id: 'legales', label: 'Texto legal', tipo: 'textarea', filas: 3, max: 300, lineas: 4, hint: 'Hasta 4 líneas. Si el precio es en pesos, cambiá la moneda acá también.',
@@ -58,7 +62,7 @@ window.PlantillaFlyer = {
     ]}
   ],
   // Qué campo completa cada dato del ordenador de información (IA)
-  ia: { destino: 'destino', fechaLarga: 'fecha', recorrido: 'recorrido', etiqueta: 'etiqueta', promo1: 'promo1', promo2: 'promo2', promo3: 'promo3', incluye: 'incluye', cta: 'cta', precio: 'precio', moneda: 'moneda', aclaracion: 'base' },
+  ia: { destino: 'destino', fechaLarga: 'fecha', recorrido: 'recorrido', etiqueta: 'etiqueta', promo1: 'promo1', promo2: 'promo2', promo3: 'promo3', incluye: 'incluye', cta: 'cta', precio: 'precio', moneda: 'moneda', aclaracion: 'base', forma: 'forma', entrega: 'entrega', cuotas: 'cuotas', valorCuota: 'valorCuota' },
 
   ajustes: [
     { id: 'tamDestino', label: 'Tamaño del destino', hint: 'agrandá los destinos cortos o achicá los largos', min: 0.7, max: 1.8, step: 0.01, valor: 1 },
@@ -67,6 +71,13 @@ window.PlantillaFlyer = {
   ],
 
   dibujar(ctx, h) { return h.v('diseno') === 'Clásico' ? this.clasico(ctx, h) : this.nuevo(ctx, h); },
+
+  // Precio en entrega + cuotas: null si está elegido el precio común. "cu" = texto antes del valor de la cuota.
+  plan(h) {
+    const v = id => h.v(id).trim(), si = v('forma') === 'Entrega + cuotas', ent = v('entrega'), n = v('cuotas'), val = v('valorCuota');
+    h.aviso('entrega', si && !ent ? 'Falta la entrega.' : ''); h.aviso('valorCuota', si && !(n && val) ? 'Faltan la cantidad o el valor de las cuotas.' : '');
+    return si ? { ent, val: n && val ? val : '', cu: `${ent ? '+ ' : ''}${n} ${n === '1' ? 'cuota' : 'cuotas'} de` } : null;
+  },
 
   // ---------- Diseño nuevo: flyer "Sueños del Oeste" ----------
   nuevo(ctx, h) {
@@ -91,7 +102,7 @@ window.PlantillaFlyer = {
     const L = cua
       ? { s: .72, ps: .72, iso: [500, 28, 80, 66], top: 112, minTop: 100, hueco: .7, base: 902, logo: [428, 926, 224, 37], ley: 976, leS: 16, leH: 21, v1: 720, v2: 640 }
       : { s: 1, ps: 1, iso: [480, 41, 120, 99], top: 172, minTop: 150, hueco: 1, base: 1608, logo: [370, 1650, 340, 56], ley: 1732, leS: 20, leH: 27, v1: 1180, v2: 1420 };
-    const s = L.s, g = L.hueco, ps = L.ps;
+    const s = L.s, g = L.hueco, ps = L.ps * (cua && v('forma') === 'Entrega + cuotas' ? .92 : 1);
 
     // 1. Foto y oscurecido arriba y abajo
     h.fondo();
@@ -135,12 +146,29 @@ window.PlantillaFlyer = {
     if (et) y = etiqueta(et, y, 48 * s, 48 * s, 58 * s, 13 * s, 17 * s, C.yellow);
 
     // 3. Promo y precio: salen del borde derecho y se agrandan hacia la izquierda si el texto es largo
-    const p = v('precio'), promo = [[v('promo1'), 400, 26, 34, C.white], [v('promo2'), 700, 38, 48, C.yellow], [v('promo3'), 400, 24, 32, C.white]].filter(x => x[0]);
+    const plan = this.plan(h), p = plan ? plan.ent || plan.val : v('precio'), promo = [[v('promo1'), 400, 26, 34, C.white], [v('promo2'), 700, 38, 48, C.yellow], [v('promo3'), 400, 24, 32, C.white]].filter(x => x[0]);
     const izq = 50 * ps, der = 40 * ps, mon = v('moneda'), aMon = ancho(mon, 700, 46 * ps) + 16 * ps;
-    const pide = Math.max(502 * ps, ...promo.map(x => ancho(x[0], x[1], x[2] * ps) + izq + der), p ? ancho(p, 700, 122 * ps) + aMon + izq + der : 0, p ? ancho(v('base'), 300, 25 * ps) + izq + der : 0);
+    const tN = (plan ? 104 : 122) * ps, aCu = plan && plan.val ? ancho(plan.cu, 700, 29 * ps) + ancho(plan.val, 700, 62 * ps) + ancho(mon, 700, 30 * ps) + 24 * ps : 0;   // renglón de cuotas
+    const pide = Math.max(502 * ps, ...promo.map(x => ancho(x[0], x[1], x[2] * ps) + izq + der), p ? ancho(p, 700, tN) + aMon + izq + der : 0, aCu ? aCu + izq + der : 0, p ? ancho(v('base'), 300, 25 * ps) + izq + der : 0);
     const X = Math.max(40, W - pide), libre = W - X - izq - der;
     let piso = L.base;
-    if (p) {
+    if (plan && p) {
+      const hh = (20 + 38 + (plan.ent ? 98 : 0) + (plan.val ? 70 : 0) + 6 + 34 + 26) * ps, Y = piso - hh; caja(X, Y, hh, 80 * ps, C.red);
+      let yy = Y + 20 * ps;
+      txt(plan.ent ? 'entrega de' : 'en', X + izq, yy, 300, 32 * ps, 38 * ps, C.white); yy += 38 * ps;
+      if (plan.ent) {
+        const f = fit(plan.ent, 700, tN, libre - aMon), an = ancho(plan.ent, 700, f);
+        txt(plan.ent, X + izq, yy, 700, f, 98 * ps, C.white); txt(mon, X + izq + an + 16 * ps, yy + 42 * ps, 700, 42 * ps, 50 * ps, C.white); yy += 98 * ps;
+      }
+      if (plan.val) {
+        // Todo el renglón apoyado en la misma línea de base
+        const e = Math.min(1, libre / aCu), b = yy + 56 * ps; let x = X + izq;
+        [[plan.cu, 29, C.yellow], [plan.val, 62, C.white], [mon, 30, C.white]].forEach(([t, z, c]) => { ctx.font = font(700, z * ps * e); ctx.textAlign = 'left'; ctx.fillStyle = c; ctx.fillText(t, x, b); x += ctx.measureText(t).width + 12 * ps * e; });
+        yy += 70 * ps;
+      }
+      txt(v('base'), X + izq, yy + 6 * ps, 300, fit(v('base'), 300, 25 * ps, libre), 34 * ps, C.white);
+      piso = Y - 8 * ps;
+    } else if (p) {
       const hh = 232 * ps, Y = piso - hh; caja(X, Y, hh, 80 * ps, C.red);
       txt(v('desde'), X + izq, Y + 20 * ps, 300, 32 * ps, 38 * ps, C.white);
       const f = fit(p, 700, 122 * ps, libre - aMon), an = ancho(p, 700, f);
@@ -251,7 +279,19 @@ window.PlantillaFlyer = {
     // 6. Precio (sin precio cargado, no va la caja)
     // La caja sale del borde derecho y se agranda hacia la izquierda si el precio es largo (en vez de achicar el número).
     // ps = tamaño del bloque de precio (1 = como el PSD).
-    const p = v('precio').trim(), ps = L.ps || 1, Y = L.py + 178 * (1 - ps);
+    const plan = this.plan(h), p = plan ? '' : v('precio').trim(), ps = L.ps || 1, Y = L.py + 178 * (1 - ps);
+    if (plan && (plan.ent || plan.val)) {
+      const mon = v('moneda'), m = (t, w, z) => { ctx.font = font(w, z * ps); return ctx.measureText(t).width; }, gap = 12 * ps;
+      const aE = plan.ent ? m(plan.ent, 700, 100) + m(mon, 700, 42) + 16 * ps : 0, aC = plan.val ? m(plan.cu, 700, 28) + m(plan.val, 700, 58) + m(mon, 700, 28) + gap * 2 : 0;
+      const X = Math.max(40, Math.min(L.px + 432 * (1 - ps), W - Math.max(aE, aC, m(v('base'), 300, 24)) - 82 * ps)), x0 = X + 42 * ps, libre = W - x0 - 40 * ps;
+      const renglon = (b, l, ancho) => { const e = Math.min(1, libre / ancho); let x = x0; l.forEach(([t, z, c]) => { ctx.font = font(700, z * ps * e); ctx.fillStyle = c; ctx.fillText(t, x, b); x += ctx.measureText(t).width + gap * e; }); };
+      const hh = (plan.ent && plan.val ? 262 : 184) * ps; leaf(X, Y, W - X + 200, hh, 80 * ps, C.red);
+      ctx.textAlign = 'left'; ctx.fillStyle = C.white; ctx.font = font(300, 32 * ps); ctx.fillText(plan.ent ? 'entrega de' : 'en', x0, Y + 44 * ps);
+      let b = Y + 44 * ps;
+      if (plan.ent) renglon(b += 88 * ps, [[plan.ent, 100, C.white], [mon, 42, C.white]], aE);
+      if (plan.val) renglon(b += 70 * ps, [[plan.cu, 28, C.yellow], [plan.val, 58, C.white], [mon, 28, C.white]], aC);
+      ctx.fillStyle = C.white; ctx.font = font(300, fit(v('base'), 300, 24 * ps, libre).size); ctx.fillText(v('base'), x0, Y + hh - 20 * ps);
+    }
     if (p) {
       ctx.font = font(700, 119.3 * ps);
       const anchoNum = ctx.measureText(p).width, sobra = (34 + 46 + 40) * ps;   // margen izq. + moneda + margen der.

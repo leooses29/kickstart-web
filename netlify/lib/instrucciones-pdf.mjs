@@ -23,7 +23,7 @@ Respondé SOLO con un objeto JSON válido, sin texto antes ni después, sin bloq
   "distintivo": "Grupal acompañada - 15 noches en total",
   "recorrido": "Los Ángeles - San Diego - Las Vegas - San Francisco - Miami",
   "promo": { "titulo": "Primeros 10 pasajeros", "destacado": "100 usd de descuento", "detalle": "Para reservas hasta el 10 de Enero" },
-  "precio": { "monto": "6590", "moneda": "usd", "base": "por persona - base doble" },
+  "precio": { "monto": "6590", "moneda": "usd", "base": "por persona - base doble", "forma": "precio", "entrega": "", "cuotas": "", "valorCuota": "" },
   "incluye": [ { "titulo": "10 desayunos", "detalle": "Todos los días del circuito, desde el 2" } ],
   "noIncluye": [ "Almuerzos y cenas, salvo los que figuran en el itinerario." ],
   "vuelos": [ { "tramo": "Ida", "fecha": "02/03/2027", "ruta": "Córdoba - Panamá - Punta Cana", "horario": "01:50 - 11:30", "vuelo": "CM 361" } ],
@@ -40,7 +40,7 @@ Notas:
 - "distintivo": solo si el material lo dice (salida grupal, acompañada, cupos confirmados, total de noches). Máx. 42 caracteres. Si no, "".
 - "recorrido": ciudades en orden separadas por " - " (máx. 9), solo si hay más de una. Si no, "".
 - "promo": solo si hay un descuento o beneficio con condición. Si no, los tres campos en "".
-- "precio": el más bajo por persona; "monto" solo el número, tal como lo escribe el material pero sin símbolos; "moneda" "usd", "ars" o "eur".
+- "precio": el más bajo por persona; "monto" solo el número, tal como lo escribe el material pero sin símbolos; "moneda" "usd", "ars" o "eur". Si el material lo comunica como una entrega más cuotas fijas ("entrega de USD 1700 + 4 cuotas de USD 1245"), poné "forma": "plan", "entrega": "1700", "cuotas": "4" y "valorCuota": "1245", sin calcular nada por tu cuenta; en "monto" va el total solo si el material lo dice.
 - "incluye": de 4 a 12 ítems. "titulo" de 1 a 4 palabras con el número si lo hay (máx. 30 caracteres), "detalle" de una línea (máx. 60).
 - "noIncluye": máx. 8 frases cortas.
 - "hoteles": uno por estadía, en orden. "noches" como texto con el número. "zona", "habitacion", "regimen" y "descripcion" (máx. 220) solo si el material los dice.

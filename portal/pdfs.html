@@ -152,11 +152,17 @@ textarea{resize:vertical;}
         </div></details>
 
         <details class="sec" open><summary>Precio y promoción</summary><div class="in">
+          <div><label for="f-forma">Cómo mostrar el precio</label><select id="f-forma" data-p="precio.forma"><option value="precio">Precio</option><option value="plan">Entrega + cuotas</option></select></div>
+          <div class="g3 js-plan" hidden>
+            <div><label for="f-entrega">Entrega</label><input id="f-entrega" data-p="precio.entrega" inputmode="decimal" maxlength="14" placeholder="1700"></div>
+            <div><label for="f-cuotas">Cuotas</label><input id="f-cuotas" data-p="precio.cuotas" inputmode="numeric" maxlength="2" placeholder="4"></div>
+            <div><label for="f-valor">Valor de cada cuota</label><input id="f-valor" data-p="precio.valorCuota" inputmode="decimal" maxlength="14" placeholder="1245"></div>
+          </div>
           <div class="g4">
-            <div><label for="f-desde">Texto</label><input id="f-desde" data-p="precio.desde" maxlength="16"></div>
-            <div><label for="f-monto">Precio</label><input id="f-monto" data-p="precio.monto" inputmode="decimal" maxlength="12" placeholder="6590"></div>
+            <div class="js-unico"><label for="f-desde">Texto</label><input id="f-desde" data-p="precio.desde" maxlength="16"></div>
+            <div class="js-unico"><label for="f-monto">Precio</label><input id="f-monto" data-p="precio.monto" inputmode="decimal" maxlength="14" placeholder="6590"></div>
             <div><label for="f-moneda">Moneda</label><select id="f-moneda" data-p="precio.moneda"><option value="usd">usd</option><option value="ars">ars</option><option value="eur">eur</option></select></div>
-            <div><label for="f-base">Aclaración</label><input id="f-base" data-p="precio.base" maxlength="34"></div>
+            <div><label for="f-base">Aclaración</label><input id="f-base" data-p="precio.base" maxlength="44"></div>
           </div>
           <div class="g3">
             <div><label for="f-p1">Promo: para quién</label><input id="f-p1" data-p="promo.titulo" maxlength="36" placeholder="Primeros 10 pasajeros"></div>
@@ -267,7 +273,7 @@ textarea{resize:vertical;}
   const pdfs = b => api('/api/pdfs', b);
 
   // ---------- Datos ----------
-  const vacio = () => copia({ titulo: '', etiqueta: '', fechas: '', distintivo: '', recorrido: '', promo: { titulo: '', destacado: '', detalle: '' }, precio: { desde: 'desde', monto: '', moneda: 'usd', base: '' },
+  const vacio = () => copia({ titulo: '', etiqueta: '', fechas: '', distintivo: '', recorrido: '', promo: { titulo: '', destacado: '', detalle: '' }, precio: { desde: 'desde', monto: '', moneda: 'usd', base: '', forma: 'precio', entrega: '', cuotas: '', valorCuota: '' },
     incluye: [], noIncluye: [], vuelos: [], hoteles: [], itinerario: [], hojas: [], tarifas: [], pasos: [], antes: [], cierre: '', contacto: '', legales: '', portada: null, busquedaPortada: '', ...PL.base });
   let d = vacio(), id = null, version = '', cambios = false, dudas = [], abierto = false;
 
@@ -279,6 +285,7 @@ textarea{resize:vertical;}
   addEventListener('pagehide', guardarBorrador);
 
   // ---------- Lista ----------
+  const precioTxt = p => !p ? '' : p.forma === 'plan' ? (p.entrega ? `${p.entrega} ${p.moneda} + ${p.cuotas} x ${p.valorCuota}` : '') : p.monto ? `${p.monto} ${p.moneda}` : '';
   const hace = iso => { const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? 'recién' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : new Date(iso).toLocaleDateString('es-AR'); };
   async function cargarLista() {
     const b = leerBorrador(), cb = $('.js-borrador'); cb.hidden = !b;
@@ -287,7 +294,7 @@ textarea{resize:vertical;}
       const l = (await pdfs({ accion: 'lista' })).pdfs || []; estado('');
       $('.js-lista-vacia').hidden = l.length > 0;
       $('.js-lista').innerHTML = l.map(p => `<div class="pd"><div class="im" ${p.portada ? `style="background-image:url('${esc(p.portada.url.replace('w=2160', 'w=500'))}')"` : ''}></div><div class="tx"><b>${esc(p.titulo)}${p.etiqueta ? ` ${esc(p.etiqueta)}` : ''}</b>
-        <div class="meta">${[p.fechas, p.precio && p.precio.monto ? `${p.precio.monto} ${p.precio.moneda}` : ''].filter(Boolean).map(esc).join(' · ')}<br>Guardado ${esc(hace(p.actualizado))}</div>
+        <div class="meta">${[p.fechas, precioTxt(p.precio)].filter(Boolean).map(esc).join(' · ')}<br>Guardado ${esc(hace(p.actualizado))}</div>
         <div class="acc"><button type="button" class="mini" data-abrir="${esc(p.id)}">Abrir</button><button type="button" class="mini" data-duplicar="${esc(p.id)}">Duplicar</button><button type="button" class="mini del" data-borrar="${esc(p.id)}">Borrar</button></div></div></div>`).join('');
     } catch (e) { if (e.message !== 'sesion') estado('No pudimos traer los PDFs guardados. Podés armar uno nuevo igual, o recargar.'); }
   }
@@ -314,7 +321,7 @@ textarea{resize:vertical;}
   function confirmarNuevo() { if (avisoNuevo) { borrarBorrador(); avisoNuevo = false; return true; } avisoNuevo = true; const b = $('.js-nuevo'); b.textContent = 'Perder los cambios y empezar'; setTimeout(() => { avisoNuevo = false; b.textContent = '+ Nuevo PDF'; }, 4000); return false; }
 
   function abrir(datos, _id, _version) {
-    d = Object.assign(vacio(), datos ? copia(datos) : {}); id = _id || null; version = _version || ''; cambios = false; abierto = true; us.slot = null;
+    d = Object.assign(vacio(), datos ? copia(datos) : {}); if (!d.precio.forma) d.precio.forma = 'precio'; id = _id || null; version = _version || ''; cambios = false; abierto = true; us.slot = null;
     $('.js-ia-texto').value = ''; adjuntos = []; pintarAdjuntos(); iaErr(''); ponerDudas([]); error('');
     $('.js-editando').textContent = id ? 'Guardado' : 'PDF nuevo';
     $('.js-vista-lista').hidden = true; $('.js-vista-editor').hidden = false; estado('');
@@ -349,7 +356,7 @@ textarea{resize:vertical;}
   const orden = (l, i) => `<div class="ord"><button type="button" class="mini" data-mover="${l}.${i}" data-dir="-1" aria-label="Subir" ${i ? '' : 'disabled'}>↑</button><button type="button" class="mini" data-mover="${l}.${i}" data-dir="1" aria-label="Bajar" ${i < d[l].length - 1 ? '' : 'disabled'}>↓</button><button type="button" class="mini del" data-quitar="${l}.${i}" aria-label="Quitar">Quitar</button></div>`;
   const FILA = {
     incluye: i => `<div class="fl2">${solo(`incluye.${i}.titulo`, 'Ej: 10 desayunos', 'maxlength="40"')}${solo(`incluye.${i}.detalle`, 'Detalle (opcional)', 'maxlength="110"')}${orden('incluye', i)}</div>`,
-    tarifas: i => `<div class="fl2" style="--c:1.5fr 1fr 1fr auto;">${solo(`tarifas.${i}.base`, 'Ej: Doble (2 adultos)', 'maxlength="60"')}${solo(`tarifas.${i}.porPersona`, 'Por persona', 'maxlength="20"')}${solo(`tarifas.${i}.total`, 'Total', 'maxlength="20"')}${orden('tarifas', i)}</div>`,
+    tarifas: i => `<div class="fl2" style="--c:1.5fr 1fr 1fr auto;">${solo(`tarifas.${i}.base`, 'Ej: Doble (2 adultos)', 'maxlength="60"')}${solo(`tarifas.${i}.porPersona`, 'Por persona', 'maxlength="44"')}${solo(`tarifas.${i}.total`, 'Total', 'maxlength="44"')}${orden('tarifas', i)}</div>`,
     antes: i => `<div class="fl2">${solo(`antes.${i}.titulo`, 'Ej: Visa', 'maxlength="36"')}${solo(`antes.${i}.texto`, 'Qué tiene que saber el pasajero', 'maxlength="380"')}${orden('antes', i)}</div>`,
     pasos: i => `<div class="fl2" style="--c:minmax(0,1fr) minmax(0,1.8fr);">${solo(`pasos.${i}.titulo`, 'Paso ' + (i + 1), 'maxlength="26"')}${solo(`pasos.${i}.texto`, 'Explicación', 'maxlength="130"')}</div>`,
     vuelos: i => `<div class="item"><div class="item-h">Tramo ${i + 1}${orden('vuelos', i)}</div><div class="g3">${inp(`vuelos.${i}.tramo`, 'Tramo', 'maxlength="14" placeholder="Ida"')}${inp(`vuelos.${i}.fecha`, 'Fecha', 'maxlength="18" placeholder="02/03/2027"')}${inp(`vuelos.${i}.vuelo`, 'Vuelo', 'maxlength="20" placeholder="CM 361"')}</div><div class="g2">${inp(`vuelos.${i}.ruta`, 'Ruta', 'maxlength="66" placeholder="Córdoba - Panamá - Punta Cana"')}${inp(`vuelos.${i}.horario`, 'Sale - Llega', 'maxlength="26" placeholder="01:50 - 11:30"')}</div></div>`,
@@ -443,9 +450,10 @@ textarea{resize:vertical;}
   // ---------- Vista previa ----------
   const visor = $('.js-visor'); let tv = null, ultima = { hojas: [], avisos: [] };
   const vista = () => { clearTimeout(tv); tv = setTimeout(dibujar, 220); };
+  function verPlan() { const p = d.precio.forma === 'plan'; $('.js-plan').hidden = !p; $$('.js-unico').forEach(x => { x.hidden = p; }); }
   function maquetar() { ultima = PL.armar(d, H); itin = ultima.itinerario; return ultima; }
   function dibujar() {
-    clearTimeout(tv); maquetar();
+    clearTimeout(tv); verPlan(); maquetar();
     const ancho = Math.max(240, visor.clientWidth - 28), k = ancho / M.W;
     while (visor.children.length > ultima.hojas.length) visor.lastChild.remove();
     ultima.hojas.forEach((html, i) => {
@@ -463,7 +471,8 @@ textarea{resize:vertical;}
   function revisar() {
     const a = [...ultima.avisos], corch = JSON.stringify({ ...d, busquedaPortada: '' }).match(/\[[^\]\["{]{2,60}\]/g);
     if (corch) a.push('Quedaron datos sin completar: ' + [...new Set(corch)].slice(0, 20).join(', ') + '.');
-    if (d.titulo && !(d.precio.monto)) a.push('Falta el precio.');
+    const pr = d.precio, plan = pr.forma === 'plan';
+    if (d.titulo && (plan ? !(pr.entrega && pr.cuotas && pr.valorCuota) : !pr.monto)) a.push(plan ? 'Falta completar la entrega o las cuotas.' : 'Falta el precio.');
     if (d.titulo && !d.portada) a.push('Falta la foto de portada.');
     return a;
   }

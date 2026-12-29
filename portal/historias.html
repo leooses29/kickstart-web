@@ -404,7 +404,9 @@ hr.sep{border:0; border-top:1px solid var(--line); margin:10px 0 0;}
     if (t && t.slug === s.slug && Date.now() - t.ts < 3 * 3600e3) {
       const c = t.campos || {}, set = (id, val) => { if (val != null && String(val).trim() !== '') { const el = document.getElementById('h-' + id); if (el) el.value = val; } };
       set('destino', c.destino); set('fecha', c.fecha); set('cta', c.cta); set('desde', c.desde); set('moneda', c.moneda);
-      set('precio', c.precio); set('base', c.base); set('legales', c.legales);
+      if (c.forma === 'Entrega + cuotas') document.getElementById('h-precio').value = '';   // en entrega + cuotas, el precio va solo en el flyer
+      else set('precio', c.precio);
+      set('base', c.base); set('legales', c.legales);
       if (c.incluye) { const t = String(c.incluye); set('incluye', t.split(t.includes('\n') ? /\n/ : /\s+-\s+/).map(x => x.trim()).filter(Boolean).join('\n')); }
       const d = (c.destino || '').replace(/\s+/g, ' ').trim(); if (d) set('hook', `3 cosas que no sabías de *${d}*`);
       if (t.video && VF && VF.puedeGrabar()) { try { fotos.hook = await VF.abrir(t.video); } catch (e) {} }

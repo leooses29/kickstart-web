@@ -217,7 +217,7 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
     else if (c.tipo === 'botones') input = `<select id="${id}" hidden>${c.opciones.map(o => `<option${o === c.valor ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`
       + `<div class="opciones" data-para="${id}">${c.opciones.map(o => `<button type="button" class="opcion${o === c.valor ? ' on' : ''}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
     else input = `<input id="${id}" value="${esc(c.valor || '')}"${ml}>`;
-    return `<div><label for="${id}" class="lbl"><span>${esc(c.label)}</span>${cnt}</label>${input}${hint}<div class="warn" id="w-${esc(c.id)}"></div></div>`;
+    return `<div${c.si ? ` data-si="${esc(c.si.join('|'))}"` : ''}><label for="${id}" class="lbl"><span>${esc(c.label)}</span>${cnt}</label>${input}${hint}<div class="warn" id="w-${esc(c.id)}"></div></div>`;
   };
   $('.js-campos').innerHTML = P.secciones.map(sec => {
     let html = `<div class="sec-t">${esc(sec.titulo)}</div>`, par = [];
@@ -244,6 +244,13 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
     if (n) { n.textContent = el.value.length + '/' + c.max; n.classList.toggle('lleno', el.value.length >= c.max); }
   }
   CAMPOS.forEach(limitar);
+  // Campos que solo valen con cierta opción elegida (c.si = [campo, valor]); una fila sin campos visibles tampoco se muestra
+  function visibles() {
+    document.querySelectorAll('.js-campos [data-si]').forEach(x => { const [id, val] = x.dataset.si.split('|'); x.style.display = document.getElementById('c-' + id).value === val ? '' : 'none'; });
+    document.querySelectorAll('.js-campos .row2').forEach(r => { r.style.display = [...r.children].every(x => x.style.display === 'none') ? 'none' : ''; });
+  }
+  visibles();
+  $('.js-campos').addEventListener('change', visibles);
   $('.js-campos').addEventListener('click', e => {
     const b = e.target.closest('.opcion'); if (!b) return;
     const g = b.parentElement, sel = document.getElementById(g.dataset.para);
@@ -514,7 +521,8 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
           if (el.tagName === 'SELECT') { if (r[dato] && [...el.options].some(o => o.value === r[dato])) el.value = r[dato]; }
           else el.value = (P.iaLineas || []).includes(idCampo) ? String(r[dato]).split(/\s+[-–·|]\s+/).map(x => x.trim()).filter(Boolean).join('\n') : r[dato];
         });
-        CAMPOS.forEach(limitar); redraw();
+        document.querySelectorAll('.opciones').forEach(g => { const v = document.getElementById(g.dataset.para).value; g.querySelectorAll('.opcion').forEach(b => b.classList.toggle('on', b.dataset.v === v)); });
+        CAMPOS.forEach(limitar); visibles(); redraw();
         const li = a => a.map(x => `<li>${esc(x)}</li>`).join('');
         let html = '<div class="aviso ok">Listo: cargamos los datos en el flyer. Revisalos abajo antes de descargar.</div>';
         if (r.dudas.length) html += `<div class="aviso"><b>Revisá</b><ul style="color:inherit;">${li(r.dudas)}</ul></div>`;
@@ -759,6 +767,7 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
       document.querySelectorAll(`.opciones[data-para="c-${c.id}"] .opcion`).forEach(b => b.classList.toggle('on', b.dataset.v === el.value));
       limitar(c);
     });
+    visibles();
     (P.ajustes || []).forEach(a => { if (e.ajustes[a.id] !== undefined) document.getElementById('a-' + a.id).value = e.ajustes[a.id]; });
     FORMATOS.forEach(f => Object.assign(views[f.id], e.encuadres[f.id] || { zoom: 1, ox: 0, oy: 0 }));
     $('#aj-sonido').checked = e.sonido !== false;

@@ -434,7 +434,8 @@
       set('f-destino', limpio(c.destino));
       const items = String(c.incluye || '').split(/\n|\s+-\s+/).map(limpio).filter(Boolean);
       set('f-paquete', [items.join(', '), limpio(c.fecha) && 'Salida: ' + limpio(c.fecha)].filter(Boolean).join('. '));
-      set('f-precio', [limpio(c.desde), limpio(c.moneda).toUpperCase(), limpio(c.precio), limpio(c.base)].filter(Boolean).join(' '));
+      const mon = limpio(c.moneda).toUpperCase(), plan = c.forma === 'Entrega + cuotas';
+      set('f-precio', plan ? [limpio(c.entrega) && `Entrega de ${mon} ${limpio(c.entrega)}`, limpio(c.valorCuota) && `+ ${limpio(c.cuotas)} cuotas de ${mon} ${limpio(c.valorCuota)}`, limpio(c.base)].filter(Boolean).join(' ') : [limpio(c.desde), limpio(c.moneda).toUpperCase(), limpio(c.precio), limpio(c.base)].filter(Boolean).join(' '));
       if (t.flyer) { adjunto = await prepararImagen(t.flyer); adjunto.nombre = 'Flyer del Generador de flyers'; pintarAdjunto(); }
       $('.js-subir .t').textContent = 'Trajimos el flyer y sus datos del Generador de flyers';
       $('.js-subir .p').textContent = 'Revisá destino, paquete y precio abajo y tocá Generar. Lo que está escrito en los campos tiene prioridad sobre el flyer.';

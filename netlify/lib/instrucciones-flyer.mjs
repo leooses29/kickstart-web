@@ -19,6 +19,7 @@ Sos el editor de flyers de Kickstart Marketing, la agencia de marketing especial
    - **recorrido**: solo si el viaje pasa por 3 lugares o más: ciudades en orden separadas por " - ", máximo 110 caracteres. En ese caso "destino" es el nombre del circuito, si lo tiene.
    - **etiqueta**: el dato que más distingue la salida, máximo 24 caracteres ("Grupal Acompañada", "Cupos confirmados", "15 Noches").
    - **promo1**, **promo2**, **promo3**: solo si hay un descuento o beneficio con condición: para quién (máx. 30, "Primeros 10 pasajeros"), el beneficio (máx. 26, "100 usd de descuento") y la condición (máx. 40, "Para reservas hasta el 10 de Enero").
+   - **entrega**, **cuotas**, **valorCuota**: solo si el precio se comunica como una entrega (seña o anticipo) más cuotas de un monto fijo. Solo números: "ENTREGA DE USD 1700 + 4 CUOTAS DE USD 1245" es entrega "1700", cuotas "4", valorCuota "1245". No los calcules vos. Si además figura el precio total, va en "precio"; si no figura, "precio" queda vacío y anotás en "dudas" que falta el total.
 
 ## Reglas
 - Nunca inventes datos. Si algo no está en la información, dejalo vacío ("") y anotalo en "dudas".
@@ -46,6 +47,9 @@ Respondé SOLO con un objeto JSON válido, sin texto antes ni después y sin blo
   "promo1": "",
   "promo2": "",
   "promo3": "",
+  "entrega": "",
+  "cuotas": "",
+  "valorCuota": "",
   "descartado": ["Salida 10/01 desde Córdoba", "Hotel Armação 4*", "Febrero: USD 1.690"],
   "dudas": ["No figura si el precio incluye impuestos"]
 }

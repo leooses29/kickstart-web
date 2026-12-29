@@ -9,7 +9,7 @@ window.PlantillaPDF = {
   archivo: 'GF Travel',
   fuentes: [300, 400, 700, 800].map(w => ({ family: 'Lexend Deca', weight: w, file: `lexend-deca-${w}.ttf` })),
   base: {
-    precio: { desde: 'desde', monto: '', moneda: 'usd', base: 'por persona - base doble' },
+    precio: { desde: 'desde', monto: '', moneda: 'usd', base: 'por persona - base doble', forma: 'precio', entrega: '', cuotas: '', valorCuota: '' },
     pasos: [
       { titulo: 'Escribinos', texto: 'Confirmamos lugares y precio del día.' },
       { titulo: 'Señá tu lugar', texto: 'Con la seña queda firme la reserva.' },
@@ -46,6 +46,7 @@ window.PlantillaPDF = {
 .kpdf .promo{background:#1a1b14;color:#f9f7f7}.kpdf .promo .d{font-weight:700;color:#fbb03b}
 .kpdf .precio{background:#990b07;color:#f9f7f7;border-radius:0 0 0 60px;padding:16px 40px 20px 36px;font-weight:300}
 .kpdf .precio .a{font-size:22px;line-height:26px}.kpdf .precio .m{display:flex;align-items:flex-end;gap:12px;font-weight:700;white-space:nowrap}.kpdf .precio .u{font-size:32px;line-height:44px}.kpdf .precio .b{font-size:17px;line-height:24px}
+.kpdf .cu{font-weight:700;white-space:nowrap;color:#fbb03b}
 .kpdf .paso{display:flex;flex-direction:column;gap:6px}.kpdf .paso .n{font-size:40px;line-height:44px;font-weight:800;color:#990b07}.kpdf .paso h3{font-size:17px;line-height:23px;font-weight:700;color:#1a1b14}.kpdf .paso p{font-size:14px;line-height:21px}
 .kpdf .ficha{display:flex;gap:28px}.kpdf .ficha h3{font-size:22px;line-height:28px;font-weight:700;color:#1a1b14}.kpdf .ficha p{font-size:15px;line-height:23px}.kpdf .ficha .e{font-size:14px;line-height:24px}
 .kpdf .fin{position:absolute;left:0;bottom:0;width:794px;background:#990b07;border-radius:0 90px 0 0;padding:32px 56px 28px;color:#f9f7f7}
@@ -59,16 +60,23 @@ window.PlantillaPDF = {
     const entra = (max, min, prueba) => { for (let s = max; s > min; s -= 2) if (prueba(s)) return s; return min; };
     const nombre = h.limpio(d.titulo).replace(/\s+/g, ' ').trim() || 'Tu viaje';
 
-    const m = d.precio || {}, p = d.promo || {}, hayPromo = si(p.titulo) || si(p.destacado) || si(p.detalle), hayPrecio = si(m.monto);
+    const m = d.precio || {}, p = d.promo || {}, hayPromo = si(p.titulo) || si(p.destacado) || si(p.detalle), plan = m.forma === 'plan', hayCuotas = plan && si(m.cuotas) && si(m.valorCuota), hayPrecio = plan ? si(m.entrega) || hayCuotas : si(m.monto);
     const cifra = ancho => {
       const html = s => `<div class="m" style="width:max-content"><div style="font-size:${s}px;line-height:80px">${t(m.monto)}</div><div class="u">${t(m.moneda)}</div></div>`;
       return html(entra(84, 40, s => h.medir(html(s), 5).w <= ancho));
     };
-    const cajaPrecio = (w, estilo) => `<div class="precio" style="width:${w}px;${estilo}">${si(m.desde) ? `<div class="a">${t(m.desde)}</div>` : ''}${cifra(w - 92)}<div class="b">${t(m.base)}</div></div>`;
+    // Entrega + cuotas: la entrega grande y las cuotas en un renglón debajo
+    const cajaPlan = (w, estilo) => {
+      const libre = w - 92, cant = h.limpio(m.cuotas).trim();
+      const ent = s => `<div class="m" style="width:max-content"><div style="font-size:${s}px;line-height:70px">${t(m.entrega)}</div><div class="u" style="font-size:30px;line-height:38px">${t(m.moneda)}</div></div>`;
+      const cuo = s => `<div class="cu" style="width:max-content;font-size:${s}px;line-height:46px">${si(m.entrega) ? '+ ' : ''}${t(cant)} ${cant === '1' ? 'cuota' : 'cuotas'} de <span style="font-size:${s * 2}px;color:#f9f7f7">${t(m.valorCuota)}</span> <span style="color:#f9f7f7">${t(m.moneda)}</span></div>`;
+      return `<div class="precio" style="width:${w}px;${estilo}"><div class="a">${si(m.entrega) ? 'entrega de' : 'en'}</div>${si(m.entrega) ? ent(entra(72, 36, s => h.medir(ent(s), 5).w <= libre)) : ''}${hayCuotas ? cuo(entra(22, 12, s => h.medir(cuo(s), 5).w <= libre + 20)) : ''}<div class="b" style="margin-top:4px">${t(m.base)}</div></div>`;
+    };
+    const cajaPrecio = (w, estilo) => plan ? cajaPlan(w, estilo) : `<div class="precio" style="width:${w}px;${estilo}">${si(m.desde) ? `<div class="a">${t(m.desde)}</div>` : ''}${cifra(w - 92)}<div class="b">${t(m.base)}</div></div>`;
 
     // ---------- 1. Portada ----------
     const portada = () => {
-      const yPromo = 722, yPrecio = 836, tope = hayPromo ? (hayPrecio ? yPromo : yPrecio) : hayPrecio ? yPrecio : 990;
+      const yPromo = plan ? 694 : 722, yPrecio = plan ? 808 : 836, tope = hayPromo ? (hayPrecio ? yPromo : yPrecio) : hayPrecio ? yPrecio : 990;
       const centro = s => `<div style="display:flex;flex-direction:column;align-items:center;gap:14px;width:${A}px">
 ${si(d.fechas) ? `<div class="ala" style="border-radius:0 44px 0 44px;padding:9px 30px 11px;font-size:24px;line-height:24px">${t(d.fechas)}</div>` : ''}
 <h1 style="font-size:${s}px;line-height:${Math.round(s * .95)}px;text-align:center;color:#f9f7f7;max-width:${A}px">${t(d.titulo || 'Tu viaje')}</h1>

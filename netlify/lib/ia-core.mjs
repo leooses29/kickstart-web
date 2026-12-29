@@ -128,6 +128,8 @@ export function extraerFlyer(texto) {
   const s = (k) => String(o[k] == null ? '' : o[k]).trim().slice(0, LIM_FLYER[k]);
   const lista = (x) => (Array.isArray(x) ? x : []).map(v => String(v).trim()).filter(Boolean).slice(0, 12).map(v => v.slice(0, 200));
   const moneda = String(o.moneda || '').toLowerCase().trim();
+  const num = (k, n) => String(o[k] == null ? '' : o[k]).replace(/[^0-9.,]/g, '').slice(0, n);
+  const entrega = num('entrega', 14), cuotas = num('cuotas', 2), valorCuota = num('valorCuota', 14);
   return {
     destino: s('destino').split('\n').map(l => l.trim()).filter(Boolean).slice(0, 2).join('\n'),
     pais: s('pais'), fecha: s('fecha'), incluye: s('incluye'), cta: s('cta'),
@@ -137,6 +139,7 @@ export function extraerFlyer(texto) {
     // Solo los usan las plantillas que tienen esos campos (GF Travel)
     fechaLarga: s('fechaLarga') || s('fecha'), recorrido: s('recorrido'), etiqueta: s('etiqueta'),
     promo1: s('promo1'), promo2: s('promo2'), promo3: s('promo3'),
+    entrega, cuotas, valorCuota, forma: entrega && cuotas && valorCuota ? 'Entrega + cuotas' : 'Precio',
     descartado: lista(o.descartado), dudas: lista(o.dudas),
   };
 }
