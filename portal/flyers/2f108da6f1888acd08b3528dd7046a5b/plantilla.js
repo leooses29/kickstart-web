@@ -29,6 +29,7 @@ window.PlantillaFlyer = {
       { id: 'fecha', label: 'Fecha / salida (opcional)', max: 22, hint: 'Va en la píldora verde, debajo del destino. Ej: Abril - Mayo.', valor: 'Abril - Mayo' },
       { id: 'titulo', label: 'Título de la lista (opcional)', max: 14, hint: 'Va en letra manuscrita arriba de los servicios.', valor: 'Incluye:' },
       { id: 'incluye', label: 'Qué incluye', tipo: 'textarea', filas: 4, max: 120, lineas: 5, hint: 'Un ítem por línea, hasta 5. Cada uno va en su píldora violeta.', valor: 'Aéreos incluidos\n7 Noches\nTraslados incluidos\nAll inclusive' },
+      { id: 'destacado', label: 'Destacado (opcional)', max: 20, hint: 'Cortito, en cápsula blanca con letras violetas. Ej: Seña: 200 USD. Dejalo vacío para no mostrarlo.', valor: '', previo: '' },
       { id: 'cta', label: 'Llamado a la acción (opcional)', max: 20, hint: 'Va en letra manuscrita violeta, inclinado. Dejalo vacío para no mostrarlo.', valor: 'Reservá Hoy!' }
     ]},
     { titulo: 'Precio', campos: [
@@ -117,11 +118,25 @@ window.PlantillaFlyer = {
     sinSombra();
 
     // 2. Fecha en la píldora verde, debajo del destino y alineada a su borde derecho
-    const fecha = v('fecha').trim();
+    const fecha = v('fecha').trim(), dest = v('destacado').trim();
+    // Destacado: cápsula blanca con letras violetas, a la izquierda de la fecha y desde el borde izquierdo del título
+    let dz = 50 * s, dw = 0; const dpad = 30 * s, dh = 80 * s, sep = 24 * s;
+    if (dest) { dw = ancho(dest, font(900, dz)); if (dw > 470 * s) { dz *= 470 * s / dw; dw = 470 * s; } dw += dpad * 2; }
+    let dx = fecha ? CX - maxW / 2 : CX - dw / 2, derFecha = Math.min(W - 20, CX + maxW / 2 + 28 * s);
+    if (dest && fecha) {   // si el título es corto, el par destacado + fecha se centra debajo
+      const fw = Math.min(600 * s, ancho(fecha, font(BOLD, 37.5 * s))) + 45 * s, total = dw + sep + fw;
+      if (dx + total > derFecha) { dx = Math.max(24, Math.min(CX - total / 2, W - 24 - total)); derFecha = dx + total; }
+    }
+    if (dest) {
+      const dy0 = lastBase + 52.6 * s;
+      ctx.shadowColor = 'rgba(11,11,13,.28)'; ctx.shadowBlur = 14 * s; ctx.shadowOffsetY = 4 * s;
+      rrect(dx, dy0, dw, dh, 34 * s); ctx.fillStyle = '#FFFFFF'; ctx.fill(); sinSombra();
+      ctx.font = font(900, dz); ctx.fillStyle = C.violeta; ctx.textAlign = 'left'; ctx.fillText(dest, dx + dpad, dy0 + dh / 2 + dz * .355);
+    }
     if (fecha) {
       let fz = 37.5 * s, w = ancho(fecha, font(BOLD, fz));
       if (w > 600 * s) { fz *= 600 * s / w; w = 600 * s; }
-      const pw = w + 45 * s, ph = 41 * s, right = Math.min(W - 20, CX + maxW / 2 + 28 * s), px = Math.max(20, right - pw), py = lastBase + 52.6 * s;
+      const pw = w + 45 * s, ph = 41 * s, right = derFecha, px = Math.max(20, right - pw), py = lastBase + 52.6 * s + (dest ? (dh - ph) / 2 : 0);
       rrect(px, py, pw, ph, 19.5 * s); ctx.fillStyle = C.verde; ctx.fill();
       ctx.font = font(BOLD, fz); ctx.fillStyle = C.white; ctx.textAlign = 'left';
       ctx.fillText(fecha, px + 25 * s, py + ph / 2 + fz * .36);
