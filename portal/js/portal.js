@@ -85,7 +85,8 @@
     flyer: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
     cot: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
     pdf: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 11v7M9 15l3 3 3-3"/>',
-    hist: '<rect x="2" y="4" width="6" height="16" rx="1.5"/><rect x="9" y="4" width="6" height="16" rx="1.5"/><rect x="16" y="4" width="6" height="16" rx="1.5"/>'
+    hist: '<rect x="2" y="4" width="6" height="16" rx="1.5"/><rect x="9" y="4" width="6" height="16" rx="1.5"/><rect x="16" y="4" width="6" height="16" rx="1.5"/>',
+    carr: '<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M2 7v10M22 7v10"/>'
   };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const svg = k => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${ICON[k]}</svg>`;
@@ -105,6 +106,7 @@
       ${navFlyer(active, '')}
       ${navPdf(active)}
       ${navHistorias(active)}
+      ${navCarrusel(active)}
       ${navCotizador(active)}`
       : `${link('dashboard.html', 'panel', 'Panel', active === 'panel')}
       ${link('planificacion.html', 'plan', 'Planificación', active === 'plan')}
@@ -116,6 +118,7 @@
       ${navFlyer(active, off('flyer', 'Generador de flyers'))}
       ${navPdf(active)}
       ${navHistorias(active)}
+      ${navCarrusel(active)}
       ${navCotizador(active)}`;
     el.innerHTML = `
     <a href="${soloAnuncios(s) ? 'reportes.html' : 'dashboard.html'}" style="display:flex; align-items:center; gap:10px; padding:0 6px;">
@@ -145,6 +148,10 @@
     if (active !== 'historias') tieneHistorias().then(ok => {
       const ph = el.querySelector('.js-nav-hist');
       if (ok && ph) ph.outerHTML = link('historias.html', 'hist', 'Secuencia de historias', false);
+    });
+    if (active !== 'carrusel') tieneCarrusel().then(ok => {
+      const ph = el.querySelector('.js-nav-carr');
+      if (ok && ph) ph.outerHTML = link('carrusel.html', 'carr', 'Carrusel (interno)', false);
     });
   }
 
@@ -187,6 +194,20 @@
     return _hist;
   }
 
+  // Carrusel: por ahora uso interno. Solo aparece si la agencia tiene portal/flyers/<id>/carrusel.js y este navegador
+  // tiene la clave de Kickstart. Para abrirlo a las agencias, sacar claveKickstart() de acá y el control de js/carrusel.js.
+  function navCarrusel(active) {
+    if (active === 'carrusel') return link('carrusel.html', 'carr', 'Carrusel (interno)', true);
+    return '<div class="js-nav-carr" style="display:contents;"></div>';
+  }
+  let _carr = null;
+  function tieneCarrusel() {
+    const s = leer(); if (!s || !s.slug || !claveKickstart()) return Promise.resolve(false);
+    if (!_carr) _carr = fetch('flyers/' + encodeURIComponent(s.slug) + '/carrusel.js', { method: 'HEAD', cache: 'no-store' })
+      .then(r => r.ok).catch(() => false);
+    return _carr;
+  }
+
   // Cotizador: solo para las agencias que tienen su estética en portal/cotizador/<id>/tema.json
   function navCotizador(active) {
     if (active === 'cotizador') return link('cotizador.html', 'cot', 'Cotizador', true);
@@ -210,7 +231,7 @@
         r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error);
       });
     },
-    // "para" = herramienta que lo recibe: 'historias' (Secuencia de historias) o 'guion' (Guiones para anuncios)
+    // "para" = herramienta que lo recibe: 'historias' (Secuencia de historias), 'guion' (Guiones para anuncios) o 'carrusel' (Carrusel)
     async dejar(datos, para = 'historias') {
       const db = await this._db();
       await new Promise((ok, mal) => { const tx = db.transaction('traspaso', 'readwrite'); tx.objectStore('traspaso').put(datos, para); tx.oncomplete = ok; tx.onerror = () => mal(tx.error); });
@@ -291,5 +312,5 @@
     return 'https://wa.me/?text=' + encodeURIComponent(txt);
   }
 
-  window.Portal = { claveKickstart, recordarClaveKickstart, apiKickstart, apiGuiones, tarjetaGuion, avisoWhatsApp, nombreMes, sidebar, tieneFlyer, tienePdf, tieneHistorias, tieneCotizador, traspaso, urlSegura, esc, abrir, abrirArchivo, ingresar, guardar, leer, salir, requerirSesion, soloAnuncios, normUsuario, idUsuario };
+  window.Portal = { claveKickstart, recordarClaveKickstart, apiKickstart, apiGuiones, tarjetaGuion, avisoWhatsApp, nombreMes, sidebar, tieneFlyer, tienePdf, tieneHistorias, tieneCarrusel, tieneCotizador, traspaso, urlSegura, esc, abrir, abrirArchivo, ingresar, guardar, leer, salir, requerirSesion, soloAnuncios, normUsuario, idUsuario };
 })();

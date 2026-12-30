@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carrusel — Portal de Agencias · Kickstart Marketing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+<link rel="stylesheet" href="../css/style.css">
+<style>
+/* Carrusel (dic 2026, uso interno de Kickstart). Diseño: js/carrusel-motor.js · estética de cada agencia: flyers/<id>/carrusel.js */
+.portal-main{overflow:clip; min-width:0;}
+[hidden]{display:none !important;}
+.paso{font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--yellow);}
+.paso-t{font-size:17px; font-weight:600; margin:0;}
+.hint{font-size:12px; color:var(--muted-2); line-height:1.45;}
+.estado{margin:40px auto; text-align:center; color:var(--muted); font-size:15px; line-height:1.6; max-width:52ch;}
+.btn[disabled]{opacity:.5; pointer-events:none;}
+.btns{display:flex; gap:10px; flex-wrap:wrap;}
+.bloque{display:flex; flex-direction:column; gap:12px; padding:22px;}
+.cr-arriba{display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:20px; align-items:start;}
+.row2{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+.bloque textarea{resize:vertical;}
+.bandeja{display:flex; flex-wrap:wrap; gap:8px;}
+.bandeja button.ft{position:relative; width:72px; height:72px; padding:0; border:2px solid transparent; border-radius:10px; overflow:hidden; background:#222; cursor:pointer;}
+.bandeja .ft img{width:100%; height:100%; object-fit:cover; display:block;}
+.bandeja .ft:hover, .bandeja .ft:focus-visible{border-color:var(--yellow);}
+.bandeja .ft i{position:absolute; left:4px; bottom:4px; background:rgba(0,0,0,.72); color:#fff; font:600 10px var(--f); border-radius:5px; padding:2px 5px;}
+.bandeja .ft.libre{opacity:.6;}
+.ftx{position:relative;}
+.ftx .x{position:absolute; right:-5px; top:-5px; width:22px; height:22px; border-radius:50%; border:0; background:#333; color:#fff; font:700 12px/22px var(--f); cursor:pointer; padding:0; z-index:2;}
+.ftx .x:hover{background:#B3261E;}
+.drop{display:flex; align-items:center; justify-content:center; text-align:center; border:2px dashed var(--line-2); border-radius:var(--r-md); padding:16px; cursor:pointer; color:var(--muted); font-size:13px; line-height:1.45;}
+.drop:hover, .drop.sobre{border-color:var(--yellow);}
+.tira{display:flex; overflow-x:auto; padding:4px 0 12px; scrollbar-width:thin;}
+.tira .sl{flex:1 0 128px; max-width:190px; position:relative; cursor:pointer; background:none; border:0; padding:0; text-align:left; color:inherit; font:inherit;}
+.tira canvas{width:100%; display:block; aspect-ratio:4/5;}
+.tira .sl .nm{display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; padding:9px 6px 0; color:var(--muted);}
+.tira .sl .nm .falta{width:8px; height:8px; border-radius:50%; background:#FF9B53; flex:none;}
+.tira .sl[aria-pressed="true"] canvas{box-shadow:inset 0 0 0 3px var(--yellow);}
+.tira .sl[aria-pressed="true"]::before{content:''; position:absolute; left:0; right:0; top:0; aspect-ratio:4/5; box-shadow:inset 0 0 0 3px var(--yellow); pointer-events:none;}
+.tira .sl[aria-pressed="true"] .nm{color:var(--yellow);}
+.fuera{display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:12px; color:var(--muted-2);}
+.mini{background:none; border:1px solid var(--line-2); color:var(--white); border-radius:10px; padding:8px 12px; font:600 12px var(--f); cursor:pointer;}
+.mini:hover{border-color:var(--yellow);}
+.mini[disabled]{opacity:.35; pointer-events:none;}
+.cr-abajo{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:20px; align-items:start;}
+.cr-prev{position:sticky; top:20px; display:flex; flex-direction:column; gap:12px;}
+.stage{position:relative; width:100%; max-width:560px; margin:0 auto; aspect-ratio:4/5; border-radius:var(--r-sm); overflow:hidden; background:#1A1A1A; touch-action:none; cursor:grab;}
+.stage.arrastrando{cursor:grabbing;}
+.stage canvas{width:100%; height:100%; display:block;}
+.slots{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px;}
+.slot{display:flex; align-items:center; gap:10px; background:#101010; border:1px solid var(--line-2); border-radius:10px; padding:7px; cursor:pointer; color:var(--muted); font:500 12px/1.3 var(--f); text-align:left;}
+.slot .im{width:44px; height:44px; border-radius:7px; background:#242424 center/cover; flex:none; display:grid; place-items:center; font-size:20px; color:#777;}
+.slot:hover, .slot.sobre{border-color:var(--yellow);}
+.slot[aria-pressed="true"]{border-color:var(--yellow); color:var(--white); box-shadow:0 0 0 1px var(--yellow);}
+.elegir{border:1px solid var(--yellow); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:10px;}
+.elegir input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none; background:none; box-shadow:none;}
+.item{display:grid; gap:8px; grid-template-columns:1fr 1.5fr; margin-bottom:8px;}
+.item.p3{grid-template-columns:110px 1fr 1.5fr;} .item.p4{grid-template-columns:80px 90px 1fr;} .item.p4 input:last-child{grid-column:1/-1;} .item.p1{grid-template-columns:1fr;}
+.verificar{border:1px solid #FF9B53; border-radius:12px; padding:14px 16px; font-size:13px; line-height:1.5; color:var(--muted);}
+.verificar b{color:var(--white);} .verificar ul{margin:6px 0 10px; padding-left:18px;}
+.check{display:flex; align-items:center; gap:10px; font-size:14px; color:var(--white); cursor:pointer; text-transform:none; letter-spacing:0; font-weight:500; margin:0;}
+.check input{width:18px; height:18px; accent-color:var(--yellow); margin:0;}
+.msg{font-size:13px; color:var(--muted); min-height:18px; line-height:1.5;} .msg.err{color:#FF9B9B;}
+.interna{display:inline-block; font-size:11px; font-weight:600; border:1px solid var(--line-2); border-radius:999px; padding:4px 10px; color:var(--muted); margin-left:10px; vertical-align:middle; letter-spacing:0;}
+@media (max-width:1100px){ .cr-arriba, .cr-abajo{grid-template-columns:1fr;} .cr-prev{position:static; order:-1;} }
+@media (max-width:640px){ .portal-main{padding:28px 16px;} .item.p3{grid-template-columns:1fr 1fr;} .item.p3 input:last-child{grid-column:1/-1;} }
+</style>
+</head>
+<body>
+
+<div class="page-frame" style="max-width:none;">
+<div class="portal-shell">
+  <div class="portal-sidebar"></div>
+
+  <div class="portal-main">
+    <div style="margin-bottom:24px;">
+      <div class="mono" style="color:var(--yellow); font-size:12px; letter-spacing:.1em; margin-bottom:6px;">HERRAMIENTAS</div>
+      <h1 style="font-size:34px;">Carrusel<span class="interna">Solo lo ve Kickstart</span></h1>
+      <p style="color:var(--muted); font-size:14px; max-width:70ch; margin-top:8px; line-height:1.55;">Publicación orgánica en 4:5 sobre un destino y su paquete, sin precio. Cargá las fotos y los videos, revisá los textos y bajá los slides listos para subir.</p>
+    </div>
+
+    <div class="js-estado estado">Cargando la estética de la agencia…</div>
+
+    <div class="js-app" hidden>
+      <div class="cr-arriba">
+        <form class="card bloque js-paquete" novalidate autocomplete="off">
+          <div><div class="paso">Paso 1</div><h2 class="paso-t">El destino y el paquete</h2></div>
+          <div><label for="c-destino">Destino</label><input id="c-destino" maxlength="30" placeholder="Ej.: Búzios, Brasil"></div>
+          <div><label for="c-paquete">Datos del paquete <span style="text-transform:none; letter-spacing:0; font-weight:400; color:var(--muted-2);">(qué incluye, noches, hotel, fechas)</span></label><textarea id="c-paquete" rows="4" maxlength="1500" placeholder="Ej.: aéreos, traslados, 7 noches en posada con desayuno"></textarea></div>
+          <div class="btns"><button type="button" class="btn btn-ghost sm js-adjuntar">Adjuntar flyer o PDF</button><button type="button" class="btn btn-primary sm js-ia">Escribir los textos con IA · 1 crédito</button></div>
+          <input type="file" class="js-file-adj" accept="image/*,application/pdf" hidden>
+          <div class="msg js-msg-ia" aria-live="polite"></div>
+        </form>
+        <div class="card bloque">
+          <div><div class="paso">Paso 2</div><h2 class="paso-t">Fotos y videos</h2></div>
+          <div class="drop js-drop" role="button" tabindex="0">Tocá o soltá acá todas las fotos y videos juntos.<br>Se reparten solos en los slides y después los cambiás.</div>
+          <input type="file" class="js-file" accept="image/*,video/*" multiple hidden>
+          <div class="bandeja js-bandeja"></div>
+          <div class="btns js-repartir-box" hidden><button type="button" class="mini js-repartir">Repartir de nuevo</button></div>
+          <div class="msg js-msg-fotos" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="card bloque" style="margin-bottom:20px;">
+        <div style="display:flex; justify-content:space-between; gap:14px; flex-wrap:wrap; align-items:end;">
+          <div><div class="paso">Paso 3</div><h2 class="paso-t">Así se ve al deslizar</h2></div>
+          <div class="btns"><button type="button" class="mini js-nuevo">Empezar otro carrusel</button><button type="button" class="btn btn-primary sm js-todo">Descargar el carrusel</button></div>
+        </div>
+        <div class="verificar js-verificar" hidden></div>
+        <div class="msg js-msg" aria-live="polite" style="min-height:0;"></div>
+        <div class="tira js-tira"></div>
+        <div class="fuera js-fuera"></div>
+      </div>
+
+      <div class="cr-abajo">
+        <form class="card bloque js-editor" novalidate autocomplete="off"></form>
+        <div class="cr-prev">
+          <div class="stage js-stage"><canvas width="1080" height="1350"></canvas></div>
+          <div class="hint" style="text-align:center;">Arrastrá la foto para encuadrarla y usá la ruedita para acercarla. También podés soltar una foto encima.</div>
+          <div class="btns" style="justify-content:center;"><button type="button" class="mini js-izq">◀ Mover antes</button><button type="button" class="mini js-der">Mover después ▶</button><button type="button" class="mini js-quitar">Sacar este slide</button><button type="button" class="mini js-uno">Descargar solo este</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script src="js/portal.js"></script>
+<script src="js/video-fondo.js"></script>
+<script src="js/carrusel-motor.js"></script>
+<script src="js/carrusel.js"></script>
+</body>
+</html>

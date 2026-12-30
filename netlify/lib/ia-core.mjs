@@ -3,6 +3,7 @@
 import { INSTRUCCIONES } from './instrucciones.mjs';
 import { INSTRUCCIONES_FLYER, INSTRUCCIONES_ENCUADRE } from './instrucciones-flyer.mjs';
 import { INSTRUCCIONES_HOOKS_HISTORIA } from './instrucciones-historias.mjs';
+import { INSTRUCCIONES_CARRUSEL } from './instrucciones-carrusel.mjs';
 import { INSTRUCCIONES_COTIZACION } from './instrucciones-cotizacion.mjs';
 import { extraerCotizacion } from './cotizador-core.mjs';
 
@@ -174,6 +175,43 @@ export function extraerHooks(texto) {
   return { hooks, cta };
 }
 
+// --- Carrusel: textos de los 8 slides ---
+export function limpiarEntradaCarrusel(body = {}) {
+  const { archivo, error } = limpiarArchivo(body.archivo);
+  if (error) return { error };
+  const destino = recortar(body.destino, 80).replace(/\s+/g, ' ');
+  if (!destino && !archivo) return { error: 'falta_destino' };
+  return { destino, paquete: recortar(body.paquete, 1500), archivo };
+}
+export function armarPedidoCarrusel(e, agencia) {
+  const texto = `Escribí los textos del carrusel.\n\nAgencia: ${agencia}\nDestino: ${e.destino || 'sacalo del archivo adjunto'}\nDatos del paquete: ${e.paquete || (e.archivo ? 'sacalos del archivo adjunto' : 'no informados')}`;
+  return e.archivo ? [bloqueArchivo(e.archivo), { type: 'text', text: texto }] : texto;
+}
+const ICONOS_CARRUSEL = ['sol', 'barco', 'ocaso', 'luna', 'cafe', 'camara', 'montana', 'compras', 'avion'];
+// Corta en la última palabra entera y no deja un *asterisco* sin cerrar
+function cortarTexto(v, n) {
+  let s = String(v == null || typeof v === 'object' ? '' : v).replace(/\s+/g, ' ').trim();
+  if (s.length > n) { s = s.slice(0, n + 1); const i = s.lastIndexOf(' '); s = (i > n * .5 ? s.slice(0, i) : s.slice(0, n)).replace(/[\s,;:]+$/, ''); }
+  return (s.match(/\*/g) || []).length % 2 ? s + '*' : s;
+}
+export function extraerCarrusel(texto) {
+  const a = texto.indexOf('{'), b = texto.lastIndexOf('}');
+  if (a < 0 || b <= a) throw new Error('respuesta_invalida');
+  const o = JSON.parse(texto.slice(a, b + 1)), g = (s, k, n) => cortarTexto((o[s] || {})[k], n);
+  const items = (s, n, campos) => (Array.isArray((o[s] || {}).items) ? o[s].items : []).slice(0, n).map(x => Object.fromEntries(Object.entries(campos).map(([k, m]) => [k, cortarTexto((x || {})[k], m)])));
+  const textos = {
+    hook: { titulo: g('hook', 'titulo', 90) },
+    numero: { grande: cortarTexto((o.numero || {}).grande, 7), titulo: g('numero', 'titulo', 60), items: items('numero', 3, { n: 24, t: 46 }) },
+    momento: { titulo: g('momento', 'titulo', 70) }, lugar: { titulo: g('lugar', 'titulo', 60) },
+    dia: { titulo: g('dia', 'titulo', 40), items: items('dia', 4, { i: 10, h: 18, t: 38 }).map(x => ({ ...x, i: ICONOS_CARRUSEL.includes(x.i) ? x.i : 'sol' })) },
+    dato: { titulo: g('dato', 'titulo', 50), items: items('dato', 2, { n: 7, u: 10, t: 24, d: 80 }) },
+    viaje: { titulo: g('viaje', 'titulo', 50), incluye: (Array.isArray((o.viaje || {}).incluye) ? o.viaje.incluye : []).map(x => cortarTexto(x, 34)).filter(Boolean).slice(0, 4).join('\n') },
+    cierre: { titulo: g('cierre', 'titulo', 44), palabra: cortarTexto((o.cierre || {}).palabra, 12).toLocaleUpperCase('es').split(' ')[0] },
+  };
+  if (!textos.hook.titulo) throw new Error('respuesta_invalida');
+  return { destino: cortarTexto(o.destino, 30), textos, verificar: (Array.isArray(o.verificar) ? o.verificar : []).map(x => cortarTexto(x, 160)).filter(Boolean).slice(0, 8) };
+}
+
 // --- Encuadre automático ---
 export const MAX_ENCUADRES = 400;
 export function extraerPersonas(texto) {
@@ -313,6 +351,30 @@ export async function manejar(body, deps) {
     await store.setJSON(`creditos/${slug}/${mes}`, c2);
     await store.setJSON(`historias/${mes}/${ahora.getTime()}-${slug}`, {
       fecha: ahora.toISOString(), slug, agencia, entrada, salida, modelo: env.ANTHROPIC_MODEL || '', uso: uso || {},
+    });
+    return [200, { resultado: salida, creditos: resumenCreditos(datos, c2, env, mes) }];
+  }
+
+  if (accion === 'carrusel') {
+    // Carrusel orgánico: textos de los 8 slides, sin precio. Usa 1 crédito. Los revisa una persona antes de bajarlos.
+    const entrada = limpiarEntradaCarrusel(body);
+    if (entrada.error) return [400, { error: entrada.error }];
+    if ((c.usados || 0) >= limiteDe(datos, c, env)) return [402, { error: 'sin_creditos', creditos: resumenCreditos(datos, c, env, mes) }];
+    let salida, uso;
+    try {
+      const r = await ia(armarPedidoCarrusel(entrada, agencia), { system: INSTRUCCIONES_CARRUSEL, maxTokens: 2500 });
+      uso = r.uso;
+      try { salida = extraerCarrusel(r.texto); }
+      catch (e) { e.detalle = String(r.texto || '').slice(0, 300); throw e; }
+    } catch (e) {
+      console.error('Carrusel:', e.message, e.status || '', e.detalle || '');
+      return [502, { error: 'ia', creditos: resumenCreditos(datos, c, env, mes) }];
+    }
+    const c2 = await leerCreditos(store, slug, mes);
+    c2.usados = (c2.usados || 0) + 1;
+    await store.setJSON(`creditos/${slug}/${mes}`, c2);
+    await store.setJSON(`carruseles/${mes}/${ahora.getTime()}-${slug}`, {
+      fecha: ahora.toISOString(), slug, agencia, entrada: { ...entrada, archivo: metaArchivo(entrada.archivo) }, salida, modelo: env.ANTHROPIC_MODEL || '', uso: uso || {},
     });
     return [200, { resultado: salida, creditos: resumenCreditos(datos, c2, env, mes) }];
   }

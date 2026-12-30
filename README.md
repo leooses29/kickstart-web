@@ -220,6 +220,27 @@ Variables de entorno en Netlify (Site configuration → Environment variables):
 - Descargas: las 3 salen numeradas en orden de publicación (`..._01-hook.png`, `..._02-info.png`, `..._03-flyer.png`).
   El sticker de link se agrega al publicar (la API de Instagram no permite ponerlo); la vista previa marca dónde va.
 
+## Portal de agencias — Carrusel (uso interno, dic 2026)
+
+- Página: `/portal/carrusel.html`. Arma una publicación orgánica 4:5 de hasta 8 slides sobre un destino y su paquete, **sin precio**:
+  hook → lugares → momento (foto o video) → collage → un día → dato útil → el viaje → cierre ("Comentá PALABRA").
+  Los slides se pueden sacar y cambiar de orden.
+- **Quién la ve**: solo navegadores con la clave de Kickstart guardada (`Portal.claveKickstart()`, la de `admin-ia.html`) y solo en las
+  agencias que tienen `portal/flyers/<id>/carrusel.js`: Planisferio Villa María, GF Travel, Aterrizar Oliva y Aterrizar Villa María.
+  Para abrirla a las agencias: sacar ese control de `tieneCarrusel()` (`portal/js/portal.js`) y de `portal/js/carrusel.js`.
+- `portal/js/carrusel-motor.js` dibuja los slides (los mismos para todas las agencias, se acomodan según cuántas fotos haya) y
+  `portal/js/carrusel.js` maneja la pantalla. Tres fotos cruzan de un slide al siguiente (`PUENTES`: hook → lugares, collage → un día,
+  viaje → cierre), solo si los dos slides van seguidos.
+- **Sumar una agencia**: copiar uno de los `carrusel.js` a su carpeta y cambiar `window.TemaCarrusel`: `fuentes`, `imagenes.logo` (blanco),
+  `titulo`/`texto`/`script` (tipografías), pesos y tamaños, `panel` (degradé), `claro`, `osc`/`velo` (RGB del oscurecido), `marco` de las fotos,
+  `radio*`, `lista` (`tarjetas`, `numeradas` o `pildoras`), colores en `c` y `adorno(u, capa)`: lo propio de la marca
+  (capas `foto`, `claro` y `panel` van detrás del texto; `arriba` va encima de todo: dejarlo por debajo de y = 1276).
+- **Textos con IA**: acción `carrusel` de `/api/ia` (1 crédito de la agencia), instrucciones en `netlify/lib/instrucciones-carrusel.mjs`, registro en
+  Netlify Blobs (`carruseles/<mes>/`). Devuelve también los datos a verificar: no se puede descargar hasta marcar que se revisaron.
+- Descarga: ZIP numerado con PNG de 1440×1800; los slides con video salen en 1080×1350 (`video-fondo.js`, en tiempo real).
+- El borrador (textos, fotos y videos) queda en el navegador (IndexedDB `kickstart-carrusel`), uno por agencia.
+- Desde el Generador de flyers: botón "Armar carrusel con este flyer (interno)". Todavía no guarda en Drive.
+
 ## Video de fondo (flyers e historias, dic 2026)
 
 `portal/js/video-fondo.js` lo usan `flyers.html` e `historias.html`. Las plantillas no cambian: `h.fondo()` dibuja un

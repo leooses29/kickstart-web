@@ -168,6 +168,7 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
         <button type="button" class="btn btn-ghost sm js-bajar-todo" style="width:min(100%,440px); justify-content:center;" hidden>Descargar todos los formatos</button>
         <button type="button" class="btn btn-ghost sm js-drive" style="width:min(100%,440px); justify-content:center;" hidden>Guardar en Paquetes vigentes (Drive)</button>
         <button type="button" class="btn btn-ghost sm js-historias" style="width:min(100%,440px); justify-content:center;" hidden>Armar secuencia de historias con este flyer →</button>
+        <button type="button" class="btn btn-ghost sm js-carrusel" style="width:min(100%,440px); justify-content:center;" hidden>Armar carrusel con este flyer (interno) →</button>
         <button type="button" class="btn btn-ghost sm js-guion" style="width:min(100%,440px); justify-content:center;">Crear guion para anuncios con este flyer →</button>
         <div class="tip js-msg" aria-live="polite"></div>
       </div>
@@ -607,6 +608,8 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
   }
   Portal.tieneHistorias().then(ok => { if (ok) $('.js-historias').hidden = false; });
   $('.js-historias').onclick = () => pasarA('historias', 'historias.html', $('.js-historias'), 'No pudimos pasar el flyer. Descargalo y subilo en Secuencia de historias.');
+  if (Portal.tieneCarrusel) Portal.tieneCarrusel().then(ok => { if (ok) $('.js-carrusel').hidden = false; });
+  $('.js-carrusel').onclick = () => pasarA('carrusel', 'carrusel.html', $('.js-carrusel'), 'No pudimos pasar el flyer. Abrí Carrusel desde el menú y cargá la foto a mano.');
   $('.js-guion').onclick = () => pasarA('guion', 'guiones-ads.html', $('.js-guion'), 'No pudimos pasar el flyer. Descargalo y subilo en Guiones para anuncios.');
 
   // 7. Guardar en la carpeta "Paquetes vigentes" de la agencia en Google Drive (solo si tiene una configurada)
