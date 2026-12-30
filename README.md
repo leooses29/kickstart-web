@@ -128,6 +128,10 @@ Variables de entorno en Netlify (Site configuration → Environment variables):
   La franja se elige con botones: Verde (por defecto, la del flyer) o Naranja (la del manual). Tiene Secuencia de historias.
   La de GF Travel (`fde3d5ab427a36814efab95c61efc39f`) tiene dos diseños (campo `diseno`): Nuevo (dic 2026, flyer "Sueños del
   Oeste": recorrido, etiqueta amarilla y promo opcionales) y Clásico (el del PSD original).
+  La de Ecos Viajes con sentido (`a935db0914886562c1786e57af126758`, usuario "Ecos Viajes con sentido", dic 2026) sigue su manual de marca: foto grande y solo
+  destino, fecha, precio opcional y logo. Tiene 4 estilos (campo `estilo`: Editorial, Cursiva, Lámina, Eco) hasta que la dueña elija uno; ahí dejarlo en
+  `valor` y achicar `opciones`. "Qué incluye" no se dibuja: pasa a las historias. Tiene Secuencia de historias con diseño propio (paneles hueso y oliva).
+  `h.fondo(x, y, ancho, alto)` dibuja la foto dentro de un recuadro; sin medidas cubre todo el flyer. Casilla `showPrecio`: apagada, el precio no pasa a las historias.
   Campos con `previo`: valor que toma el campo al abrir un flyer del historial guardado antes de que el campo existiera.
   Campos tipo `botones` (flyers.html): opciones como botones en vez de lista desplegable; el valor queda en un select oculto.
   Las fuentes aceptan `style: 'italic'` en `fuentes`.
@@ -137,14 +141,14 @@ Variables de entorno en Netlify (Site configuration → Environment variables):
 - Página: `/portal/pdfs.html`. El equipo de la agencia carga una salida (o pega lo que mandó el operador y la IA completa los campos),
   la revisa con vista previa y descarga el PDF o un .html con su estética. A diferencia del Cotizador (un link por pasajero, con
   seguimiento), acá se arma el folleto de una salida para mandar a muchos.
-- Solo lo ven las agencias con plantilla en `portal/pdfs/<id>/plantilla.js` (con sus logos y tipografías .ttf). Cargada: GF Travel
-  (`fde3d5ab427a36814efab95c61efc39f`). Para sumar una agencia: copiar esa carpeta y adaptar `css`, `base` y `armar`.
+- Solo lo ven las agencias con plantilla en `portal/pdfs/<id>/plantilla.js` (con sus logos y tipografías .ttf). Cargadas: GF Travel
+  (`fde3d5ab427a36814efab95c61efc39f`) y Ecos Viajes con sentido (`a935db0914886562c1786e57af126758`; el motor elige la letra del PDF por peso: 700 = Cormorant cursiva). Para sumar una agencia: copiar esa carpeta y adaptar `css`, `base` y `armar`.
 - `portal/js/pdf/motor.js` reparte el contenido en hojas A4 y convierte las hojas en un PDF con texto real, en el navegador (pdf-lib +
   fontkit, en la misma carpeta). Los datos vacíos no aparecen; el itinerario se reparte solo y cada hoja lleva su título y su foto.
 - Los PDFs guardados los comparte todo el equipo: `/api/pdfs` (`netlify/functions/pdfs.mjs`, lógica en `netlify/lib/pdfs-core.mjs`), en
   Netlify Blobs (store `pdfs`, claves `pdf/<agencia>/<id>`). Si dos personas editan el mismo, avisa antes de pisar. El borrador sin
   guardar queda en el navegador. Las fotos subidas usan `/api/cot` (acción `foto`).
-- `netlify/lib/pdfs-iniciales.mjs`: PDFs que dejamos precargados en la lista de una agencia (GF: Sueños del Oeste). Se cargan una sola
+- `netlify/lib/pdfs-iniciales.mjs`: PDFs que dejamos precargados en la lista de una agencia (GF: Sueños del Oeste; Ecos: Sicilia, Costa Amalfitana y Puglia, con el precio a confirmar). Se cargan una sola
   vez; después son de la agencia, que los edita o borra. Para precargar otro, sumarlo con un `id` nuevo de 12 letras o números.
 - **IA** (1 crédito): `/api/pdfs` acción `ia` guarda el pedido y dispara la función de fondo `pdf-ia-background.mjs` (un itinerario largo
   supera el tiempo máximo de una función común); la página pregunta con `ia-estado`. Hace dos consultas a la vez, datos e itinerario
@@ -186,6 +190,7 @@ Variables de entorno en Netlify (Site configuration → Environment variables):
   Instagram y condiciones generales) más sus logos. Solo las agencias con esa carpeta ven el Cotizador en el menú.
   Cargadas: GF Travel (`fde3d5ab427a36814efab95c61efc39f`) y Kickstart Marketing (`fda9820f3cf610bf0dd90dcd2f125809`,
   usuario del portal "ktsmarketing") Destínate (`97dae0f80ec112e9b95c7b3734c79890`, rosa + azul, alias `destinate`) y Planisferio Villa María (`e1704fcbafed40ad402a76382fb80659`, azul + celeste, alias `planisferio-vm`) Planisferio San Vicente (`a8197c0c97f26ca5ecfb592ec164b52c`, azules, alias `planisferio-sv`) Hollitrips (`39daa13c6297327d4cd7fa1255480589`, naranja + verde, alias `hollitrips`) y Babel Viajes Villa Mercedes (`9ea9149520c2a3cfcaf7bf2a1f3708d6`, azul + rojo, Montserrat porque LEMON MILK no está en Google Fonts, alias `babel-vm`) y Babel Viajes Casa Central (`82c1c088c16f8bc7940d24a0863296b2`, usuario "Babel Viajes", misma estética y logos que Villa Mercedes, alias `babel`).
+  Ecos Viajes con sentido (`a935db0914886562c1786e57af126758`, oliva + arena, alias `ecos`) usa además `fuenteTitulos`: otra letra de Google Fonts para el título y los subtítulos (`familia`, `peso`, `cursiva`, `escala`), y `asesor` (`nombre`, `whatsapp`): con qué arranca una cotización nueva hasta que el agente escriba otro.
   Opciones del tema para marcas con un color principal claro (todas opcionales; sin ellas la página queda como la de GF):
   en `colores`, `sobrePrincipal`, `sobreAcento` y `sobreSecundario` (color del texto encima de cada color), `chip`/`sobreChip`
   (píldora de fechas), `pestana`/`sobrePestana` (pestaña elegida), `botonBarra`/`sobreBotonBarra` (botón de WhatsApp de la barra

@@ -20,6 +20,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:var(--wt,300) 15px/1.5 
 b,strong{font-weight:700}
 h1,h2,h3{font-weight:800;line-height:1.08;margin:0;letter-spacing:-.01em;text-wrap:balance}
 a{color:inherit}button{font-family:inherit}
+.con-ft h1,.con-ft .sec h2{font-family:var(--ft),serif;font-weight:var(--ft-w);font-style:var(--ft-s);letter-spacing:0}.con-ft h1{font-size:calc(clamp(32px,9vw,52px)*var(--ft-e));line-height:1}.con-ft .sec h2{font-size:calc(23px*var(--ft-e))}
 [hidden]{display:none!important}
 .wrap{max-width:720px;margin:0 auto;padding:0 16px}
 .top{border-bottom:1px solid var(--line)}
@@ -292,6 +293,13 @@ footer img{height:36px;margin-bottom:6px}
     if (+tema.altoLogo) r.setProperty('--logo-h', Math.min(48, +tema.altoLogo) + 'px');
     if (modo.texto) r.setProperty(negro ? '--kick-n' : '--kick-b', modo.texto); if (modo.suave) r.setProperty('--pill', modo.suave);
     if (tema.fuente && tema.fuente !== 'Lexend Deca') { $('#fuente').href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(tema.fuente) + ':wght@300;400;700;800&display=swap'; r.setProperty('--f', "'" + tema.fuente + "'"); }
+    // Letra distinta para los títulos grandes (opcional): "fuenteTitulos": { "familia", "peso", "cursiva", "escala" }
+    const ft = tema.fuenteTitulos; document.documentElement.classList.toggle('con-ft', !!(ft && ft.familia));
+    if (ft && ft.familia) {
+      const peso = +ft.peso || 700, l = $('#fuente-tit') || document.head.appendChild(Object.assign(document.createElement('link'), { id: 'fuente-tit', rel: 'stylesheet' }));
+      l.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(ft.familia) + (ft.cursiva ? ':ital,wght@1,' : ':wght@') + peso + '&display=swap';
+      r.setProperty('--ft', "'" + ft.familia + "'"); r.setProperty('--ft-w', peso); r.setProperty('--ft-s', ft.cursiva ? 'italic' : 'normal'); r.setProperty('--ft-e', +ft.escala || 1);
+    }
     document.documentElement.dataset.bg = d.fondo === 'negro' ? 'negro' : 'blanco';
     const plural = (d.pasajeros || 2) > 1, ust = plural ? 'ustedes' : 'vos';
     const tarifas = (d.tarifas || []).filter(t => t.precio || t.nombre);

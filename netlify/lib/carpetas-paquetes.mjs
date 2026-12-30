@@ -17,6 +17,8 @@ export const CARPETAS_PAQUETES = {
   e1704fcbafed40ad402a76382fb80659: '18xeZoaqHyChDOROw8YgeLsVf7BU6Mg0D',
   // Planisferio San Vicente → San Vicente / Paquetes vigentes
   a8197c0c97f26ca5ecfb592ec164b52c: '1_eFacXUauzS6Vy2xXxcL7nSqxi5wqa9c',
+  // Ecos Viajes con sentido → Ecos Viajes con sentido KICKSTART / Paquetes Vigentes
+  a935db0914886562c1786e57af126758: '1ADAQZmnTL4sJQnoxOXa9v0ufQmOSSfwN',
 };
 
 // Banco de fondos de Kickstart (Drive → "Banco de fondos Kickstart"): una subcarpeta por destino y una "General".

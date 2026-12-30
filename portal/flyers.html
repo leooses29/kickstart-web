@@ -267,13 +267,14 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
   const cv = $('.js-cv'), ctx0 = cv.getContext('2d');
   let ctx = ctx0, F = fmt, V = vw;   // lo que se está dibujando ahora (vista previa o descarga)
   let grabando = false;   // true mientras se miden las zonas de texto (ahí no se dibuja la foto)
-  function dibujarFondo() {
+  // Sin medidas, la foto cubre todo el flyer. Una plantilla puede pedirla dentro de un recuadro: h.fondo(x, y, ancho, alto)
+  function dibujarFondo(x0 = 0, y0 = 0, w = F.W, a = F.H) {
     if (grabando) return;
-    if (!fondo) { ctx.fillStyle = '#3a3a3a'; ctx.fillRect(0, 0, F.W, F.H); return; }
-    const sc = Math.max(F.W / fondo.width, F.H / fondo.height) * V.zoom, dw = fondo.width * sc, dh = fondo.height * sc;
-    const mx = (dw - F.W) / 2, my = (dh - F.H) / 2;
+    if (!fondo) { ctx.fillStyle = '#3a3a3a'; ctx.fillRect(x0, y0, w, a); return; }
+    const sc = Math.max(w / fondo.width, a / fondo.height) * V.zoom, dw = fondo.width * sc, dh = fondo.height * sc;
+    const mx = (dw - w) / 2, my = (dh - a) / 2;
     V.ox = Math.max(-mx, Math.min(mx, V.ox)); V.oy = Math.max(-my, Math.min(my, V.oy));
-    ctx.drawImage(fondo, (F.W - dw) / 2 + V.ox, (F.H - dh) / 2 + V.oy, dw, dh);
+    ctx.drawImage(fondo, x0 + (w - dw) / 2 + V.ox, y0 + (a - dh) / 2 + V.oy, dw, dh);
   }
   const h = {
     v: id => { const el = document.getElementById('c-' + id); return el ? el.value : ''; },
@@ -599,6 +600,8 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
     const campos = {}; CAMPOS.forEach(cp => { campos[cp.id] = cp.tipo === 'check' ? h.on(cp.id) : h.v(cp.id); });
     if (campos.showFecha === false) campos.fecha = '';
     if (campos.showCta === false) campos.cta = '';
+    if (campos.showPrecio === false) { campos.precio = ''; campos.legales = ''; }
+    if (campos.legajo) campos.legales = [campos.legales, campos.legajo].filter(Boolean).join('\n');   // las historias tienen un solo texto legal
     return { slug: s.slug, ts: Date.now(), flyer: flyerBlob, fondo: fondoBlob, video: esVideo(fondo) && fondo.archivo ? fondo.archivo : null, campos };
   }
   async function pasarA(para, pagina, btn, falla) {

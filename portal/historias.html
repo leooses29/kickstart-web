@@ -222,7 +222,7 @@ hr.sep{border:0; border-top:1px solid var(--line); margin:10px 0 0;}
   const V = P.valores || {};
   Object.entries(V).forEach(([k, val]) => { const el = document.getElementById('h-' + k); if (el) el.value = val; });
   const claveWa = 'kickstart.historias.wa.' + s.slug;
-  try { $('#h-whatsapp').value = localStorage.getItem(claveWa) || ''; } catch (e) {}
+  try { const wa = localStorage.getItem(claveWa); if (wa !== null) $('#h-whatsapp').value = wa; } catch (e) {}
 
   // 3. Estado de la secuencia
   const st = { medio: 'info', orden: 'medio' };

@@ -1,0 +1,51 @@
+{
+  "nombre": "Ecos Viajes con sentido",
+  "fuente": "Poppins",
+  "fuenteTitulos": {
+    "familia": "Cormorant Garamond",
+    "peso": 600,
+    "cursiva": true,
+    "escala": 1.16
+  },
+  "pesoTexto": 400,
+  "altoLogo": 48,
+  "colores": {
+    "principal": "#767D60",
+    "sobrePrincipal": "#FFFFFF",
+    "acento": "#EDE3D1",
+    "sobreAcento": "#493124",
+    "secundario": "#B7915E",
+    "sobreSecundario": "#2B1C13",
+    "oscuro": "#493124",
+    "chip": "#EDE3D1",
+    "sobreChip": "#493124",
+    "pestana": "#545B42",
+    "sobrePestana": "#FFFFFF",
+    "botonBarra": "#545B42",
+    "sobreBotonBarra": "#FFFFFF",
+    "destacado": "#B7915E",
+    "texto": "#7A5A30",
+    "suave": "#F3EBE3"
+  },
+  "coloresNegro": {
+    "texto": "#E3C89B",
+    "suave": "rgba(183,145,94,.2)",
+    "destacado": "#D0A96B",
+    "pestana": "#F3EBE3",
+    "sobrePestana": "#493124",
+    "botonBarra": "#767D60"
+  },
+  "logo": "logo.png",
+  "logoBlanco": "logo-blanco.png",
+  "icono": "icono.png",
+  "legales": "Ecos Viajes con sentido · Legajo N° 21241",
+  "condiciones": "Precios por persona en la base indicada, sujetos a disponibilidad. Las tarifas aéreas y hoteleras se actualizan a diario, por eso el precio queda firme al confirmar la reserva.",
+  "alias": "ecos",
+  "neutro": true,
+  "ctaSoloFinal": true,
+  "instagram": "ecosviajesconsentido",
+  "asesor": {
+    "nombre": "Paulina",
+    "whatsapp": "5493513770112"
+  }
+}

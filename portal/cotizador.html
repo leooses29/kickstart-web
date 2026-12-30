@@ -346,7 +346,7 @@ textarea{resize:vertical;}
   // ---------- Editor ----------
   const enDias = n => { const d = new Date(Date.now() + n * 864e5 - 3 * 36e5); return d.toISOString().slice(0, 10); };
   const vacia = () => ({ pasajero: '', pasajeros: 2, titulo: '', frase: '', gancho: '', fechasTexto: '', noches: null, conVuelos: false, conBus: false, destinos: [], fotos: [], ruta: [], hoteles: [], vuelos: [], incluye: [], avisos: [],
-    tarifas: [], condiciones: '', asesor: { nombre: memo('asesor') || '', whatsapp: memo('whatsapp') || '' }, vigencia: enDias(7), fondo: 'blanco' });
+    tarifas: [], condiciones: '', asesor: { nombre: memo('asesor') || (temaAg.asesor || {}).nombre || '', whatsapp: memo('whatsapp') || (temaAg.asesor || {}).whatsapp || '' }, vigencia: enDias(7), fondo: 'blanco' });
   let d = vacia(), idActual = null;
 
   async function abrirEditor(id) {
