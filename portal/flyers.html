@@ -30,7 +30,7 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
 .fl-btns{display:flex; gap:10px;}
 .fl-btns .btn{flex:1; justify-content:center;}
 .fl-prev{position:sticky; top:24px; display:flex; flex-direction:column; align-items:center; gap:14px;}
-.fmts{display:flex; gap:6px; padding:4px; border:1px solid var(--line); border-radius:999px; background:var(--bg-card);}
+.fmts{display:flex; flex-wrap:wrap; justify-content:center; gap:6px; padding:4px; border:1px solid var(--line); border-radius:22px; background:var(--bg-card);}
 .fmts button{background:none; border:0; color:var(--muted); font:600 13px var(--f); padding:8px 16px; border-radius:999px; cursor:pointer;}
 .fmts button[aria-pressed="true"]{background:var(--yellow); color:#0A0A0A;}
 .fmts small{font-weight:400; opacity:.75; margin-left:4px;}
@@ -230,9 +230,12 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
   $('.js-ajustes').innerHTML = (P.ajustes || []).map(a => `<div><label for="a-${a.id}">${esc(a.label)}${a.hint ? ` <span style="font-weight:400; color:var(--muted-2);">(${esc(a.hint)})</span>` : ''}</label><input type="range" id="a-${a.id}" min="${a.min}" max="${a.max}" step="${a.step || 1}" value="${a.valor}"></div>`).join('');
   // Formatos de descarga (cada uno con su propio encuadre de la foto)
   const FORMATOS = P.formatos || [{ id: 'unico', nombre: P.nombre || '', W: P.W, H: P.H }];
+  // Un formato puede bajarse más grande de lo que se dibuja: { W: 1080, H: 1350, salida: 1440 } se diseña en 1080 y sale en 1440×1800
+  const anchoDe = f => f.salida || f.W, altoDe = f => Math.round(f.H * anchoDe(f) / f.W), tamDe = f => `${anchoDe(f)}×${altoDe(f)}`;
+  const lienzoDe = f => { const c = document.createElement('canvas'); c.width = anchoDe(f); c.height = altoDe(f); return c; };
   const views = {}; FORMATOS.forEach((f, i) => { views[f.id] = { zoom: 1, ox: i === 0 ? view.ox : 0, oy: i === 0 ? view.oy : 0 }; });
   let fmt = FORMATOS[0], vw = views[fmt.id];
-  $('.js-formato').textContent = 'Formato' + (FORMATOS.length > 1 ? 's: ' : ': ') + FORMATOS.map(f => `${f.nombre} ${f.W}×${f.H}`.trim()).join(' y ') + '.';
+  $('.js-formato').textContent = 'Formato' + (FORMATOS.length > 1 ? 's: ' : ': ') + FORMATOS.map(f => `${f.nombre} ${tamDe(f)}`.trim()).join(', ').replace(/, ([^,]*)$/, ' y $1') + '.';
 
   // Límites de cada campo: contador de caracteres y máximo de líneas
   const CAMPOS = P.secciones.flatMap(sec => sec.campos);
@@ -279,15 +282,25 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
     get formato() { return F.id; }, get W() { return F.W; }, get H() { return F.H; },
     aviso: (id, t) => { const el = document.getElementById('w-' + id); if (el) el.textContent = t; }
   };
+  // Dibuja la plantilla k veces más grande. El canvas no agranda las sombras ni respeta la escala en setTransform: se compensa acá
+  function conEscala(x, k, dibujar) {
+    if (k === 1) return dibujar();
+    const proto = CanvasRenderingContext2D.prototype, sombras = ['shadowBlur', 'shadowOffsetX', 'shadowOffsetY'];
+    sombras.forEach(n => { const d = Object.getOwnPropertyDescriptor(proto, n);
+      Object.defineProperty(x, n, { configurable: true, get() { return d.get.call(this) / k; }, set(v) { d.set.call(this, v * k); } }); });
+    x.setTransform = (a, b, c, d, e, f) => proto.setTransform.call(x, a * k, b * k, c * k, d * k, e * k, f * k);
+    x.scale(k, k);
+    try { dibujar(); } finally { sombras.forEach(n => delete x[n]); delete x.setTransform; }
+  }
   function dibujarEn(c, f) {
     ctx = c.getContext('2d'); F = f; V = views[f.id];
-    ctx.clearRect(0, 0, f.W, f.H); ctx.save(); P.dibujar(ctx, h); ctx.restore();
+    ctx.clearRect(0, 0, c.width, c.height); ctx.save(); conEscala(ctx, c.width / f.W, () => P.dibujar(ctx, h)); ctx.restore();
     ctx = ctx0; F = fmt; V = vw;
   }
   const draw = () => dibujarEn(cv, fmt);
   function elegirFormato(f) {
     fmt = f; vw = views[f.id]; F = fmt; V = vw;
-    cv.width = f.W; cv.height = f.H; $('.js-stage').style.aspectRatio = f.W + ' / ' + f.H;
+    cv.width = anchoDe(f); cv.height = altoDe(f); $('.js-stage').style.aspectRatio = f.W + ' / ' + f.H;
     ajustarStage();
     $('#aj-zoom').value = vw.zoom;
     document.querySelectorAll('.js-fmts button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === f.id));
@@ -305,7 +318,7 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
   }
   addEventListener('resize', ajustarStage);
   if (FORMATOS.length > 1) {
-    $('.js-fmts').innerHTML = FORMATOS.map(f => `<button type="button" data-id="${esc(f.id)}">${esc(f.nombre)}<small>${f.W}×${f.H}</small></button>`).join('');
+    $('.js-fmts').innerHTML = FORMATOS.map(f => `<button type="button" data-id="${esc(f.id)}">${esc(f.nombre)}<small>${tamDe(f)}</small></button>`).join('');
     $('.js-fmts').hidden = false; $('.js-bajar-todo').hidden = false;
     $('.js-fmts').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { elegirFormato(FORMATOS.find(f => f.id === b.dataset.id)); programarBorrador(); } });
   }
@@ -535,7 +548,7 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
 
   // 6. Descargar
   const slugTxt = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
-  const nombreDe = f => [P.archivo || 'flyer', slugTxt(h.v('destino') || ''), FORMATOS.length > 1 ? f.W + 'x' + f.H : ''].filter(Boolean).join('-') + '.png';
+  const nombreDe = (f, video) => [P.archivo || 'flyer', slugTxt(h.v('destino') || ''), FORMATOS.length > 1 ? (video ? f.W + 'x' + f.H : tamDe(f).replace('×', 'x')) : ''].filter(Boolean).join('-') + '.png';
   function bajar(c, nombre) {
     return new Promise(ok => c.toBlob(blob => {
       const url = URL.createObjectURL(blob), a = document.createElement('a');
@@ -552,9 +565,9 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
       for (const [i, f] of lista.entries()) {
         const pre = lista.length > 1 ? `${f.nombre} (${i + 1} de ${lista.length}): ` : '';
         const r = await VF.grabar({ W: f.W, H: f.H, video: fondo, sonido: $('#aj-sonido').checked,
-          dibujar: c => { dibujarEn(c.canvas, f); if (f === fmt) { const x = cv.getContext('2d'); x.drawImage(c.canvas, 0, 0); } },
+          dibujar: c => { dibujarEn(c.canvas, f); if (f === fmt) { const x = cv.getContext('2d'); x.drawImage(c.canvas, 0, 0, cv.width, cv.height); } },
           onProgreso: p => { $('.js-msg').textContent = `${pre}grabando el video… ${Math.round(p * 100)}%. No cambies de pestaña hasta que termine.`; } });
-        const n = nombreDe(f).replace(/\.png$/, '.' + r.ext); VF.bajar(r.blob, n); nombres.push(n);
+        const n = nombreDe(f, true).replace(/\.png$/, '.' + r.ext); VF.bajar(r.blob, n); nombres.push(n);
       }
       const webm = nombres.some(n => n.endsWith('.webm'));
       await guardarFlyer();
@@ -567,7 +580,7 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
     if (esVideo(fondo)) return bajarVideo(FORMATOS);
     const nombres = [];
     for (const f of FORMATOS) {
-      const c = document.createElement('canvas'); c.width = f.W; c.height = f.H; dibujarEn(c, f);
+      const c = lienzoDe(f); dibujarEn(c, f);
       const n = nombreDe(f); await bajar(c, n); nombres.push(n);
       await new Promise(r => setTimeout(r, 400));   // algunos navegadores frenan descargas seguidas
     }
@@ -616,7 +629,7 @@ input[type=range]{width:100%; accent-color:var(--yellow); padding:0; border:none
       draw();
       let tipo = 'image/png', datos = await blobB64(cv, tipo);
       if (datos.length > 5_000_000) { tipo = 'image/jpeg'; datos = await blobB64(cv, tipo, 0.92); }   // fotos muy pesadas
-      const partes = [h.v('destino').replace(/\s+/g, ' ').trim() || 'Flyer', h.on('showFecha') ? h.v('fecha').trim() : '', FORMATOS.length > 1 ? fmt.nombre : ''];
+      const partes = [h.v('destino').replace(/\s+/g, ' ').trim() || 'Flyer', h.on('showFecha') ? h.v('fecha').trim() : '', FORMATOS.length > 1 ? fmt.nombre.replace(':', 'x') : ''];
       const nombre = partes.filter(Boolean).join(' - ') + (tipo === 'image/png' ? '.png' : '.jpg');
       const j = await apiDrive({ accion: 'guardar', nombre, tipo, datos });
       await guardarFlyer();

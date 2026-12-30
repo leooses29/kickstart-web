@@ -63,6 +63,8 @@ Variables de entorno en Netlify (Site configuration → Environment variables):
   Usa `/api/ia` con la acción `flyer`, descuenta 1 crédito (los mismos del Generador de Guiones) y queda registrado en
   Netlify Blobs (`flyers/<mes>/`), visible en el panel interno. Las instrucciones están en `netlify/lib/instrucciones-flyer.mjs`.
   Cada plantilla indica qué campo completa cada dato (`ia` en `plantilla.js`) y los límites de cada campo (`max`, `lineas`).
+- Formato 4:5 para anuncios (dic 2026): `{ id: 'feed', nombre: 'Feed 4:5', W: 1080, H: 1350, salida: 1440 }`. Se diseña en 1080×1350 y se descarga en
+  1440×1800, la medida que recomienda Meta para el feed (`salida` = ancho del PNG; los videos salen en 1080×1350). El cuadrado queda para carruseles.
 - Formatos: cada plantilla define los suyos en `formatos` (la agencia elige en la vista previa y puede descargar todos juntos;
   cada formato guarda su propio encuadre de la foto). `dibujar` recibe `h.formato`, `h.W` y `h.H`.
 - **Guardar en Drive**: el botón "Guardar en Paquetes vigentes (Drive)" sube el flyer del formato que se está viendo a la

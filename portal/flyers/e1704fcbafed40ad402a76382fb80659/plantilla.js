@@ -1,5 +1,5 @@
 /* Plantilla de flyer de Planisferio Villa María (dic 2026), de sus flyers de Búzios (feed y "buzios_1099_story").
-   Historia 1080×1920 y cuadrado 1080×1080. Estructura: salidas en una píldora con borde blanco, destino gigante en
+   Historia 1080×1920, feed 4:5 para anuncios (1080×1350, sale en 1440×1800) y cuadrado 1080×1080. Estructura: salidas en una píldora con borde blanco, destino gigante en
    Montserrat Black con degradé blanco → celeste, frase en un zócalo azul arriba del precio, tarjeta blanca de
    precio pegada a la izquierda, servicios en círculos blancos con íconos azules y el logo sobre un degradé blanco abajo.
    Tipografía: Montserrat (Google Fonts, gratis), cargada como .woff2.
@@ -10,6 +10,7 @@ window.PlantillaFlyer = {
   archivo: 'flyer-planisferio-vm',
   formatos: [
     { id: 'historia', nombre: 'Historia', W: 1080, H: 1920 },
+    { id: 'feed', nombre: 'Feed 4:5', W: 1080, H: 1350, salida: 1440 },
     { id: 'cuadrado', nombre: 'Cuadrado', W: 1080, H: 1080 }
   ],
   fuentes: [400, 500, 600, 700, 800, 900].map(w => ({ family: 'PVM Montserrat', weight: w, file: `montserrat-${w}.woff2` })),
@@ -46,15 +47,17 @@ window.PlantillaFlyer = {
   ],
 
   dibujar(ctx, h) {
-    const W = h.W, H = h.H, v = h.v, cuadrado = h.formato === 'cuadrado', F = "'PVM Montserrat'";
+    const W = h.W, H = h.H, v = h.v, cuadrado = h.formato === 'cuadrado', feed = h.formato === 'feed', F = "'PVM Montserrat'";
     const AZUL = '#0857B8', AZUL2 = '#0A3F8F', CELESTE = '#33C3F0', BLANCO = '#FFFFFF';
     const L = cuadrado
       ? { pillY: 76, pillH: 46, pillFs: 23, preY: 56, destTop: 162, destMax: 178, destW: 760, fraseFs: 22, cardY: 630, cardH: 165, cardFs: 108, svcCy: 852, svcD: 82, svcFs: 22, fadeY: 760, logoW: 360, logoCy: 1010 }
+      : feed
+      ? { pillY: 72, pillH: 54, pillFs: 25, preY: 0, destTop: 158, destMax: 250, destW: 900, fraseFs: 26, cardY: 755, cardH: 186, cardFs: 121, svcCy: 1072, svcD: 94, svcFs: 26, fadeY: 900, logoW: 420, logoCy: 1262 }
       : { pillY: 212, pillH: 58, pillFs: 26, preY: 0, destTop: 310, destMax: 300, destW: 900, fraseFs: 29, cardY: 786, cardH: 198, cardFs: 128, svcCy: 1480, svcD: 102, svcFs: 28, fadeY: 1220, logoW: 470, logoCy: 1680 };
     // Servicios + logo + degradé blanco se mueven juntos con el ajuste "Altura de servicios y logo"
-    { const k = h.n('bloqueAbajo') * (cuadrado ? .5 : 1); L.svcCy += k; L.logoCy += k; L.fadeY += k; }
+    { const k = h.n('bloqueAbajo') * (cuadrado ? .5 : feed ? .6 : 1); L.svcCy += k; L.logoCy += k; L.fadeY += k; }
     // Zócalo azul de la frase: pegado a la izquierda, justo arriba de la tarjeta de precio
-    const frase = v('frase').trim().toUpperCase(), Z = cuadrado ? { fs: 34, h: 66, sep: 12 } : { fs: 50, h: 98, sep: 16 };
+    const frase = v('frase').trim().toUpperCase(), Z = cuadrado ? { fs: 34, h: 66, sep: 12 } : feed ? { fs: 45, h: 88, sep: 14 } : { fs: 50, h: 98, sep: 16 };
     const font = (w, s) => `${w} ${s}px ${F}`;
     const rr = (x, y, w, hh, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, hh, r); };
     const sombra = (on, blur, a, col) => { ctx.shadowColor = on ? `rgba(${col || '4,30,70'},${a ?? .3})` : 'transparent'; ctx.shadowBlur = on ? (blur ?? 20) : 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = on ? 3 : 0; };
@@ -199,7 +202,7 @@ window.PlantillaFlyer = {
       const MON = { usd: 'USD', ars: '$', $: '$', eur: '€', uyu: '$U' }, mon = MON[v('moneda')] ?? v('moneda').toUpperCase();
       const desde = v('desde').trim(), base = v('base').trim().toUpperCase();
       const kp = h.n('tamPrecio') || 1, cardH = L.cardH * kp;   // "Tamaño del precio": escala toda la tarjeta
-      const cy = Math.min(H - cardH - 30, Math.max(30 + alzo, Math.max(L.cardY, yy + (cuadrado ? 30 : 60)) + h.n('altura') * (cuadrado ? .55 : 1))), x0 = cuadrado ? 50 : 96;
+      const cy = Math.min(H - cardH - 30, Math.max(30 + alzo, Math.max(L.cardY, yy + (cuadrado ? 30 : feed ? 40 : 60)) + h.n('altura') * (cuadrado ? .55 : feed ? .7 : 1))), x0 = cuadrado ? 50 : 96;
       let ps = L.cardFs * kp; ctx.font = font(500, ps * .92); let wm = mon ? ctx.measureText(mon).width + ps * .12 : 0;
       ctx.font = font(900, ps); let wn = ctx.measureText(precio).width;
       const maxP = (cuadrado ? 620 : 700) * Math.max(1, kp); if (wm + wn > maxP) { const k = maxP / (wm + wn); ps *= k; wm *= k; wn *= k; }
