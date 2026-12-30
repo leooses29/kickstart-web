@@ -10,6 +10,7 @@ window.PlantillaFlyer = {
   archivo: 'flyer',
   formatos: [
     { id: 'historia', nombre: 'Historia', W: 1080, H: 1920 },
+    { id: 'feed', nombre: 'Feed 4:5', W: 1080, H: 1350, salida: 1440 },
     { id: 'cuadrado', nombre: 'Cuadrado', W: 1080, H: 1080 }
   ],
   fuentes: [
@@ -61,10 +62,12 @@ window.PlantillaFlyer = {
     const sombra = sc => { ctx.shadowColor = 'rgba(11,11,13,.4)'; ctx.shadowBlur = 9 * sc; ctx.shadowOffsetX = -2.6 * sc; ctx.shadowOffsetY = 1.5 * sc; };
     const sinSombra = () => { ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; };
     const v = h.v;
-    const cuadrado = h.formato === 'cuadrado';
+    const cuadrado = h.formato === 'cuadrado', feed = h.formato === 'feed';
     // s = escala del bloque de arriba (frase, destino y píldoras); ps = escala del precio; zs = escala de ola y logo
     const L = cuadrado
       ? { s: .6, base: 232, minTecho: 30, ps: .64, py: 655, boxMax: 520, zs: .72, zh: .62, zy: 1080 - 360, luzH: H }
+      : feed
+      ? { s: .82, base: 304, minTecho: 46, ps: .8, py: 838, boxMax: 600, zs: .85, zh: .75, zy: 1350 - 435, luzH: 900 }
       : { s: 1, base: 362.4, minTecho: 110, ps: 1, py: 1245, boxMax: 700, zs: 1, zh: 1, zy: 1340, luzH: 1226 };
     const s = L.s, CX = 540;
 
@@ -91,7 +94,7 @@ window.PlantillaFlyer = {
     if (lines.length) { asc = ctx.measureText(lines[0]).actualBoundingBoxAscent; ctx.font = font(900, 185.3 * s); crece = Math.max(0, asc - ctx.measureText(lines[0]).actualBoundingBoxAscent); ctx.font = font(900, tSize); }
     const frase = v('frase').trim();
     const sobreFrase = 153.2 * s + crece;   // de la base de la primera línea del destino a la base de la frase (PSD)
-    let lastBase = L.base - h.n('altura') * (cuadrado ? .6 : 1), firstBase = lastBase - lead * (lines.length - 1);
+    let lastBase = L.base - h.n('altura') * (cuadrado ? .6 : feed ? .75 : 1), firstBase = lastBase - lead * (lines.length - 1);
     // Que nada se salga por arriba: si el título (o la frase) queda muy arriba, todo el bloque baja
     const techo = firstBase - (frase ? sobreFrase + 75 * s : asc);
     if (techo < L.minTecho) { lastBase += L.minTecho - techo; firstBase += L.minTecho - techo; }

@@ -9,6 +9,7 @@ window.PlantillaFlyer = {
   archivo: 'flyer-destinate',
   formatos: [
     { id: 'historia', nombre: 'Historia', W: 1080, H: 1920 },
+    { id: 'feed', nombre: 'Feed 4:5', W: 1080, H: 1350, salida: 1440 },
     { id: 'cuadrado', nombre: 'Cuadrado', W: 1080, H: 1080 }
   ],
   fuentes: [
@@ -55,11 +56,13 @@ window.PlantillaFlyer = {
   ],
 
   dibujar(ctx, h) {
-    const W = h.W, H = h.H, v = h.v, cuadrado = h.formato === 'cuadrado';
+    const W = h.W, H = h.H, v = h.v, cuadrado = h.formato === 'cuadrado', feed = h.formato === 'feed';
     const AN = "'Destinate Anton'", PO = "'Destinate Poppins'";
     const ROSA = v('tono') === 'Fucsia' ? '#F2156B' : '#E07AB0', BLANCO = '#FFFFFF', NAVY = '4,28,56';
     const L = cuadrado
       ? { cintaY: 34, cintaH: 46, cintaFs: 24, logoCy: 132, logoW: 250, bx: 925, by: 168, br: 92, destTop: 200, destMax: 205, destW: 740, selloFs: 44, pillH: 56, pillFs: 23, svcD: 74, svcFs: 25, precioFs: 150, chicoFs: 25, baseFs: 25, baseY: 1046, gap: 30 }
+      : feed
+      ? { cintaY: 42, cintaH: 52, cintaFs: 27, logoCy: 182, logoW: 290, bx: 934, by: 192, br: 94, destTop: 292, destMax: 262, destW: 860, selloFs: 54, pillH: 66, pillFs: 27, svcD: 88, svcFs: 29, precioFs: 170, chicoFs: 30, baseFs: 30, baseY: 1296, gap: 36 }
       : { cintaY: 52, cintaH: 58, cintaFs: 30, logoCy: 250, logoW: 330, bx: 900, by: 258, br: 128, destTop: 400, destMax: 320, destW: 880, selloFs: 62, pillH: 74, pillFs: 30, svcD: 100, svcFs: 33, precioFs: 190, chicoFs: 34, baseFs: 34, baseY: 1838, gap: 44 };
 
     const font = (w, s, f, it) => `${it ? 'italic ' : ''}${w} ${s}px ${f || PO}`;
@@ -181,7 +184,7 @@ window.PlantillaFlyer = {
     sombra(true, 18, .25); ctx.drawImage(lg, W / 2 - L.logoW / 2, L.logoCy - lh / 2, L.logoW, lh); sombra(false);
 
     // 4. Destino gigante (Anton, mayúsculas, hasta 2 líneas)
-    const alt = h.n('altura') * (cuadrado ? .6 : 1);
+    const alt = h.n('altura') * (cuadrado ? .6 : feed ? .75 : 1);
     const lineas = v('destino').split('\n').map(x => x.trim().toUpperCase()).filter(Boolean).slice(0, 2);
     const kd = h.n('tamDestino') || 1;
     let ds = L.destMax * kd * (lineas.length > 1 ? .78 : 1);

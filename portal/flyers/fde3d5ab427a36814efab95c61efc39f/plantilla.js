@@ -15,6 +15,7 @@ window.PlantillaFlyer = {
   // Formatos de descarga. El primero es el de inicio.
   formatos: [
     { id: 'historia', nombre: 'Historia', W: 1080, H: 1920 },
+    { id: 'feed', nombre: 'Feed 4:5', W: 1080, H: 1350, salida: 1440 },
     { id: 'cuadrado', nombre: 'Cuadrado', W: 1080, H: 1080 }
   ],
   fuentes: [
@@ -81,7 +82,7 @@ window.PlantillaFlyer = {
 
   // ---------- Diseño nuevo: flyer "Sueños del Oeste" ----------
   nuevo(ctx, h) {
-    const W = h.W, H = h.H, cua = h.formato === 'cuadrado', v = id => h.v(id).trim();
+    const W = h.W, H = h.H, cua = h.formato === 'cuadrado', feed = h.formato === 'feed', v = id => h.v(id).trim();
     const C = { white: '#F9F7F7', yellow: '#FBB03B', red: '#990B07', dark: '#1A1B14' };
     const font = (w, s) => `${w} ${s}px 'Lexend Deca'`;
     const ancho = (t, w, s) => { ctx.font = font(w, s); return ctx.measureText(t).width; };
@@ -101,8 +102,10 @@ window.PlantillaFlyer = {
     // s = tamaño del bloque de arriba, ps = tamaño de promo y precio
     const L = cua
       ? { s: .72, ps: .72, iso: [500, 28, 80, 66], top: 112, minTop: 100, hueco: .7, base: 902, logo: [428, 926, 224, 37], ley: 976, leS: 16, leH: 21, v1: 720, v2: 640 }
+      : feed
+      ? { s: .85, ps: .85, iso: [491, 34, 98, 81], top: 136, minTop: 124, hueco: .85, base: 1130, logo: [398, 1154, 284, 47], ley: 1222, leS: 18, leH: 25, v1: 860, v2: 900 }
       : { s: 1, ps: 1, iso: [480, 41, 120, 99], top: 172, minTop: 150, hueco: 1, base: 1608, logo: [370, 1650, 340, 56], ley: 1732, leS: 20, leH: 27, v1: 1180, v2: 1420 };
-    const s = L.s, g = L.hueco, ps = L.ps * (cua && v('forma') === 'Entrega + cuotas' ? .92 : 1);
+    const s = L.s, g = L.hueco, ps = L.ps * ((cua || feed) && v('forma') === 'Entrega + cuotas' ? .92 : 1);
 
     // 1. Foto y oscurecido arriba y abajo
     h.fondo();
@@ -216,6 +219,9 @@ window.PlantillaFlyer = {
       // Cuadrado: todo centrado y arriba (logo → fecha → destino → incluye → CTA), armado de arriba hacia abajo
       ? { s: .8, logoSup: [500, 34, 80, 66], cx: 540, arriba: 124 - alt * .5, titleMax: 900, fechaMinY: 110, incCx: 540, ctaCx: 540, centrado: true,
           px: 648, py: 676, ps: .72, logoInf: [325.5, 936, 429, 71], legX: 540, legY: 1030 }
+      : h.formato === 'feed'
+      ? { s: .92, logoSup: [483, 36, 114, 94], cx: 540, arriba: 158 - alt * .7, titleMax: 930, fechaMinY: 142, incCx: 540, ctaCx: 540, centrado: true,
+          px: 648, py: 905, ps: .86, logoInf: [325.5, 1176, 429, 71], legX: 540, legY: 1274 }
       : { s: 1, logoSup: [470, 62, 133, 110], cx: 555.5, lastBase: 580 - alt, titleMax: 940, fechaMinY: 190, incCx: 566, ctaCx: 557,
           px: 648, py: 1432, logoInf: [314, 1726, 429, 71], legX: 543.4, legY: 1827.3 };
     const s = L.s;
@@ -279,7 +285,8 @@ window.PlantillaFlyer = {
     // 6. Precio (sin precio cargado, no va la caja)
     // La caja sale del borde derecho y se agranda hacia la izquierda si el precio es largo (en vez de achicar el número).
     // ps = tamaño del bloque de precio (1 = como el PSD).
-    const plan = this.plan(h), p = plan ? '' : v('precio').trim(), ps = L.ps || 1, Y = L.py + 178 * (1 - ps);
+    const plan = this.plan(h), p = plan ? '' : v('precio').trim(), ps = L.ps || 1,
+      Y = L.py + 178 * (1 - ps) - (h.formato === 'feed' && plan && plan.ent && plan.val ? 78 * ps : 0);   // con cuotas la caja es más alta: sube para no pisar la franja del logo
     if (plan && (plan.ent || plan.val)) {
       const mon = v('moneda'), m = (t, w, z) => { ctx.font = font(w, z * ps); return ctx.measureText(t).width; }, gap = 12 * ps;
       const aE = plan.ent ? m(plan.ent, 700, 100) + m(mon, 700, 42) + 16 * ps : 0, aC = plan.val ? m(plan.cu, 700, 28) + m(plan.val, 700, 58) + m(mon, 700, 28) + gap * 2 : 0;
@@ -307,10 +314,10 @@ window.PlantillaFlyer = {
     }
     h.aviso('legales', v('moneda') !== 'usd' && /d[óo]lar/i.test(v('legales')) ? 'Ojo: el texto legal habla de dólares y el precio está en otra moneda.' : '');
     // 7. Logo inferior y legales. En el cuadrado van sobre una franja clara para que se lean con cualquier foto.
-    if (h.formato === 'cuadrado') {
-      const f = ctx.createLinearGradient(0, 870, 0, H);
+    if (h.formato !== 'historia') {
+      const yf = H - (h.formato === 'feed' ? 250 : 210), f = ctx.createLinearGradient(0, yf, 0, H);
       f.addColorStop(0, 'rgba(249,247,247,0)'); f.addColorStop(.45, 'rgba(249,247,247,.82)'); f.addColorStop(1, 'rgba(249,247,247,.92)');
-      ctx.fillStyle = f; ctx.fillRect(0, 870, W, H - 870);
+      ctx.fillStyle = f; ctx.fillRect(0, yf, W, H - yf);
     }
     ctx.drawImage(h.img.logoInf, ...L.logoInf);
     ctx.fillStyle = C.legal; ctx.textAlign = 'center';

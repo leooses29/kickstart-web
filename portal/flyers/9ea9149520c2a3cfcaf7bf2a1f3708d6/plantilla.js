@@ -10,6 +10,7 @@ window.PlantillaFlyer = {
   archivo: 'flyer-babel',
   formatos: [
     { id: 'historia', nombre: 'Historia', W: 1080, H: 1920 },
+    { id: 'feed', nombre: 'Feed 4:5', W: 1080, H: 1350, salida: 1440 },
     { id: 'cuadrado', nombre: 'Cuadrado', W: 1080, H: 1080 }
   ],
   fuentes: [
@@ -63,7 +64,7 @@ window.PlantillaFlyer = {
     const sombra = (op, size, dist, k) => { ctx.shadowColor = `rgba(5,5,5,${op})`; ctx.shadowBlur = size * k; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = dist * k; };
     const sinSombra = () => { ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; };
     const ancho = (t, f) => { ctx.font = f; return ctx.measureText(t).width; };
-    const cuadrado = h.formato === 'cuadrado';
+    const cuadrado = h.formato === 'cuadrado', feed = h.formato === 'feed';
     // Medidas de cada formato (historia = PSD). s = escala de cada bloque.
     const L = cuadrado ? {
       top: { s: .62, base: 300, minTop: 34 },
@@ -72,6 +73,13 @@ window.PlantillaFlyer = {
       precio: { s: .8, cx: 860, y: 905 },
       logo: { s: .66, x: 42, y: 975 }, suc: { s: .7, cx: 860, y: 1040 },
       grad: { y0: 260, y1: 1080 }
+    } : feed ? {
+      top: { s: .82, base: 345, minTop: 50 },
+      col: { s: .85, x: 736, bottom: 898 },
+      cta: { s: .88, x: 165, y: 820 },
+      precio: { s: .9, cx: 830, y: 1112 },
+      logo: { s: .87, x: 60, y: 1166 }, suc: { s: .87, cx: 852, y: 1232 },
+      grad: { y0: 290, y1: 1350 }
     } : {
       top: { s: 1, base: 519, minTop: 120 },
       col: { s: 1, x: 692, bottom: 1202 },
@@ -101,7 +109,7 @@ window.PlantillaFlyer = {
     h.aviso('destino', tSize < 223.1 * s * kd ? 'El texto es largo: se achicó para que entre.' : '');
     ctx.font = sans(700, tSize);
     const asc = lines.length ? ctx.measureText('M').actualBoundingBoxAscent : 0, lead = tSize * .9;
-    let lastBase = T.base + h.n('altura') * (cuadrado ? .6 : 1), firstBase = lastBase - lead * (lines.length - 1);
+    let lastBase = T.base + h.n('altura') * (cuadrado ? .6 : feed ? .75 : 1), firstBase = lastBase - lead * (lines.length - 1);
     // Píldora de la salida: su borde de abajo queda 56 px arriba de las mayúsculas (como en el PSD)
     const fecha = up(v('fecha').trim());
     const pillH = 49 * s, pillGap = 56 * s;
@@ -148,7 +156,7 @@ window.PlantillaFlyer = {
     // Un ítem por renglón. Si llegan en un solo renglón separados por " - ", "·", "|" o "+" (así los devuelve
     // "Ordenar con IA"), se separan igual, para que cada servicio quede en su píldora con su ícono.
     const items = v('incluye').split(/\n|\s+[-–—·|+]\s+|\s*[·|]\s*/).map(x => x.trim()).filter(Boolean).slice(0, 5);
-    const K = L.col, cs = K.s, barW = 373 * cs, barH = 100 * cs, paso = 102.5 * cs, tx = K.x + 102 * cs, tMax = barW - 102 * cs - 16 * cs;
+    const K = feed && items.length > 4 ? { s: .76, x: 762, bottom: L.col.bottom } : L.col, cs = K.s, barW = 373 * cs, barH = 100 * cs, paso = 102.5 * cs, tx = K.x + 102 * cs, tMax = barW - 102 * cs - 16 * cs;
     let y0 = K.bottom - items.length * paso + 2.5 * cs;
     items.forEach((it, i) => {
       const y = y0 + i * paso;

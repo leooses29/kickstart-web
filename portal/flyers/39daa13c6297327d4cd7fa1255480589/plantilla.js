@@ -8,6 +8,7 @@ window.PlantillaFlyer = {
   archivo: 'flyer-hollitrips',
   formatos: [
     { id: 'historia', nombre: 'Historia', W: 1080, H: 1920 },
+    { id: 'feed', nombre: 'Feed 4:5', W: 1080, H: 1350, salida: 1440 },
     { id: 'cuadrado', nombre: 'Cuadrado', W: 1080, H: 1080 }
   ],
   fuentes: [
@@ -45,11 +46,13 @@ window.PlantillaFlyer = {
   ],
 
   dibujar(ctx, h) {
-    const W = h.W, H = h.H, v = h.v, cuadrado = h.formato === 'cuadrado';
+    const W = h.W, H = h.H, v = h.v, cuadrado = h.formato === 'cuadrado', feed = h.formato === 'feed';
     const DIN = "'HT DIN'", SC = "'HT Script'", MO = "'HT Montserrat'", BLANCO = '#FFFFFF';
         const franja = v('franja');
     const L = cuadrado
       ? { logoW: 300, logoY: 36, top: 640, destMax: 190, destW: 860, svcGap: 78, svcIc: 44, svcFs: 21, rowY: 958, precioFs: 120, scFs: 104, baseFs: 17 }
+      : feed
+      ? { logoW: 345, logoY: 46, top: 850, destMax: 222, destW: 880, svcGap: 104, svcIc: 54, svcFs: 25, rowY: 1186, precioFs: 156, scFs: 134, baseFs: 21 }
       : { logoW: 400, logoY: 70, top: 1220, destMax: 250, destW: 900, svcGap: 130, svcIc: 62, svcFs: 28, rowY: 1660, precioFs: 190, scFs: 160, baseFs: 24 };
     const font = (w, s, f) => `${w} ${s}px ${f}`;
     const sombra = (on, blur, a, oy) => { ctx.shadowColor = on ? `rgba(0,25,15,${a ?? .35})` : 'transparent'; ctx.shadowBlur = on ? (blur ?? 20) : 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = on ? (oy ?? 3) : 0; };
@@ -135,7 +138,7 @@ window.PlantillaFlyer = {
     ctx.save(); sombra(true, 18, .35); ctx.drawImage(lg, W / 2 - L.logoW / 2, L.logoY, L.logoW, lh); ctx.restore();
 
     // 3. Franja ondulada de abajo
-    const top = L.top + h.n('altura') * (cuadrado ? .6 : 1);
+    const top = L.top + h.n('altura') * (cuadrado ? .6 : feed ? .75 : 1);
     const ola = () => { ctx.beginPath(); ctx.moveTo(0, top + 6); ctx.bezierCurveTo(W * .3, top + 80, W * .62, top + 30, W, top - 70); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); };
     // sombra suave que sube desde la franja sobre la foto
     const gs = ctx.createLinearGradient(0, top - 260, 0, top + 40); gs.addColorStop(0, 'rgba(1,40,26,0)'); gs.addColorStop(1, 'rgba(1,40,26,.55)'); ctx.fillStyle = gs; ctx.fillRect(0, top - 260, W, 300);
@@ -146,7 +149,7 @@ window.PlantillaFlyer = {
     ola(); ctx.fillStyle = relleno; ctx.fill();
     // línea ondulada de abajo (detalle del flyer)
     ctx.save(); ctx.globalAlpha = .55; const gl = ctx.createLinearGradient(0, 0, W, 0); gl.addColorStop(0, 'rgba(120,220,170,0)'); gl.addColorStop(.5, 'rgba(120,220,170,.9)'); gl.addColorStop(1, 'rgba(120,220,170,.2)');
-    ctx.strokeStyle = gl; ctx.lineWidth = cuadrado ? 4 : 6; ctx.beginPath(); ctx.moveTo(0, H - (cuadrado ? 26 : 70)); ctx.bezierCurveTo(W * .3, H - (cuadrado ? 60 : 130), W * .6, H - (cuadrado ? 10 : 40), W, H - (cuadrado ? 50 : 120)); ctx.stroke(); ctx.restore();
+    ctx.strokeStyle = gl; ctx.lineWidth = cuadrado ? 4 : 6; ctx.beginPath(); ctx.moveTo(0, H - (cuadrado || feed ? 26 : 70)); ctx.bezierCurveTo(W * .3, H - (cuadrado || feed ? 60 : 130), W * .6, H - (cuadrado || feed ? 10 : 40), W, H - (cuadrado || feed ? 50 : 120)); ctx.stroke(); ctx.restore();
 
     // 4. Destino gigante apoyado sobre la franja (+ fecha opcional arriba)
     const lineas = v('destino').split('\n').map(x => x.trim().toUpperCase()).filter(Boolean).slice(0, 2);
@@ -172,7 +175,7 @@ window.PlantillaFlyer = {
     // 5. Servicios: íconos de línea blancos + texto, con separadores
     const crudo = v('incluye').trim();
     const items = crudo ? crudo.split(crudo.includes('\n') ? /\n/ : /\s+[-–|·]\s+|\s*\/\s*|,\s*/).map(x => x.trim()).filter(Boolean).slice(0, 6) : [];
-    const yS = top + L.svcGap + (cuadrado ? 10 : 30);
+    const yS = top + L.svcGap + (cuadrado ? 10 : feed ? 20 : 30);
     if (items.length) {
       const n = items.length, disp = W - 100, colW = Math.min(cuadrado ? 200 : 240, disp / n), x0 = W / 2 - colW * n / 2;
       let fs = L.svcFs; ctx.font = font(400, fs, DIN);

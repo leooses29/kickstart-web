@@ -10,6 +10,7 @@ window.PlantillaFlyer = {
   archivo: 'flyer-planisferio-sv',
   formatos: [
     { id: 'historia', nombre: 'Historia', W: 1080, H: 1920 },
+    { id: 'feed', nombre: 'Feed 4:5', W: 1080, H: 1350, salida: 1440 },
     { id: 'cuadrado', nombre: 'Cuadrado', W: 1080, H: 1080 }
   ],
   fuentes: [
@@ -50,11 +51,13 @@ window.PlantillaFlyer = {
   ],
 
   dibujar(ctx, h) {
-    const W = h.W, H = h.H, v = h.v, cuadrado = h.formato === 'cuadrado';
+    const W = h.W, H = h.H, v = h.v, cuadrado = h.formato === 'cuadrado', feed = h.formato === 'feed';
     const FR = "'PSV Fredoka'", MO = "'PSV Montserrat'";
     const AZUL = '#0179FD', AZUL2 = '#0058F5', NAVY = '#071980', NAVY2 = '#01377A', BLANCO = '#FFFFFF';
     const L = cuadrado
       ? { titTop: 74, titMax: 132, titW: 800, pillH: 58, pillFs: 34, cardH: 138, precioFs: 112, cardW: 870, incH: 112, incFs: 21, incW: 790, ctaH: 76, ctaFs: 34, logoW: 330, bottom: 1046, gap: 14 }
+      : feed
+      ? { titTop: 98, titMax: 152, titW: 880, pillH: 70, pillFs: 40, cardH: 158, precioFs: 127, cardW: 910, incH: 134, incFs: 24, incW: 860, ctaH: 90, ctaFs: 40, logoW: 390, bottom: 1310, gap: 17 }
       : { titTop: 138, titMax: 168, titW: 900, pillH: 78, pillFs: 44, cardH: 172, precioFs: 138, cardW: 940, incH: 150, incFs: 26, incW: 900, ctaH: 104, ctaFs: 44, logoW: 440, bottom: 1880, gap: 20 };
     const font = (w, s, f) => `${w} ${s}px ${f || MO}`;
     const rr = (x, y, w, hh, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, hh, Math.min(r, hh / 2, w / 2)); };
@@ -155,7 +158,7 @@ window.PlantillaFlyer = {
     }
 
     // 2. Destino (mayúsculas, Fredoka) con sombra azul, rayitas a los costados y avión con estela
-    let y = L.titTop + h.n('altura') * (cuadrado ? .5 : 1);
+    let y = L.titTop + h.n('altura') * (cuadrado ? .5 : feed ? .7 : 1);
     const lineas = v('destino').split('\n').map(x => x.trim().toUpperCase()).filter(Boolean).slice(0, 2);
     if (lineas.length) {
       const kd = h.n('tamDestino') || 1, base0 = L.titMax * kd * (lineas.length > 1 ? .82 : 1);

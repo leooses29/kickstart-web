@@ -12,6 +12,7 @@ window.PlantillaFlyer = {
   archivo: 'flyer',
   formatos: [
     { id: 'historia', nombre: 'Historia', W: 1080, H: 1920 },
+    { id: 'feed', nombre: 'Feed 4:5', W: 1080, H: 1350, salida: 1440 },
     { id: 'cuadrado', nombre: 'Cuadrado', W: 1080, H: 1080 }
   ],
   fuentes: [
@@ -71,8 +72,8 @@ window.PlantillaFlyer = {
       ctx.lineJoin = 'round'; ctx.lineWidth = grosor * 2; ctx.strokeStyle = trazo; ctx.strokeText(t, x, y);
       ctx.fillStyle = relleno; ctx.fillText(t, x, y);
     };
-    const cuadrado = h.formato === 'cuadrado';
-    const dyP = h.n('alturaPrecio') * (cuadrado ? .6 : 1);   // mueve juntos el "Reservá Hoy" y la caja del precio
+    const cuadrado = h.formato === 'cuadrado', feed = h.formato === 'feed', kAlt = cuadrado ? .6 : feed ? .75 : 1;
+    const dyP = h.n('alturaPrecio') * kAlt;   // mueve juntos el "Reservá Hoy" y la caja del precio
     // Medidas de cada formato (historia = PSD). s = escala de cada bloque.
     const L = cuadrado ? {
       top: { s: .62, cx: 540, base: 245, minTop: 30 },
@@ -80,6 +81,12 @@ window.PlantillaFlyer = {
       cta: { s: .78, x: 250, y: 860 },
       precio: { s: .78, y: 745 },
       logo: { s: .62, y: 962 }
+    } : feed ? {
+      top: { s: .82, cx: 546, base: 300, minTop: 46 },
+      lista: { s: .86, tituloY: 518, y: 531, paso: 62.2 },
+      cta: { s: .86, x: 256, y: 1008 },
+      precio: { s: .86, y: 908 },
+      logo: { s: .82, y: 1152 }
     } : {
       top: { s: 1, cx: 552, base: 617.4, minTop: 110 },
       lista: { s: 1, tituloY: 834, y: 848, paso: 72.3 },
@@ -104,7 +111,7 @@ window.PlantillaFlyer = {
     const asc = lines.length ? ctx.measureText(lines[0]).actualBoundingBoxAscent : 0;
     const frase = v('frase').trim();
     const sobreFrase = 129.2 * s + Math.max(0, asc - 134 * s);   // de la base del destino a la base de la frase (PSD)
-    let lastBase = T.base + h.n('altura') * (cuadrado ? .6 : 1), firstBase = lastBase - lead * (lines.length - 1);
+    let lastBase = T.base + h.n('altura') * kAlt, firstBase = lastBase - lead * (lines.length - 1);
     const techo = firstBase - (frase ? sobreFrase + 70 * s : asc);
     if (techo < T.minTop) { lastBase += T.minTop - techo; firstBase += T.minTop - techo; }
     if (frase) {
@@ -143,7 +150,7 @@ window.PlantillaFlyer = {
     }
 
     // 3. "Incluye:" y los servicios en píldoras violetas que salen del borde izquierdo (todas del mismo ancho)
-    const S = L.lista, ls = S.s, dy = h.n('alturaInfo') * (cuadrado ? .6 : 1);
+    const S = L.lista, ls = S.s, dy = h.n('alturaInfo') * kAlt;
     // Un ítem por línea; si vienen en una sola línea separados por guiones (como los deja la IA), se parten igual
     const items = v('incluye').split(/\n|\s+[-–·|]\s+/).map(x => x.trim()).filter(Boolean).slice(0, 5);
     const titulo = v('titulo').trim();
@@ -203,7 +210,7 @@ window.PlantillaFlyer = {
     const G = L.logo, lw = 582 * G.s, lh = 153 * G.s, blanco = v('colorLogo') === 'Blanco';
     if (blanco) { ctx.shadowColor = 'rgba(11,11,13,.45)'; ctx.shadowBlur = 12 * G.s; ctx.shadowOffsetX = -2.6 * G.s; ctx.shadowOffsetY = 2 * G.s; }
     else { ctx.shadowColor = 'rgba(230,230,232,.48)'; ctx.shadowBlur = 9 * G.s; ctx.shadowOffsetX = -8.7 * G.s; ctx.shadowOffsetY = 5 * G.s; }
-    ctx.drawImage(blanco ? h.img.logoBlanco : h.img.logo, cuadrado ? (W - lw) / 2 : 251, G.y, lw, lh);
+    ctx.drawImage(blanco ? h.img.logoBlanco : h.img.logo, cuadrado || feed ? (W - lw) / 2 : 251, G.y, lw, lh);
     sinSombra();
   }
 };
