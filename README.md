@@ -113,7 +113,7 @@ Variables de entorno en Netlify (Site configuration → Environment variables):
   dibujados según el texto (avión, micro, cama, taza, escudo; si no coincide, un tilde) y precio en Poppins. Cinta, sello y
   círculo son opcionales (vacíos = no salen). Campo "Color": Rosa (posteos) o Fucsia (historias). Tiene Secuencia de historias.
   La de Planisferio Villa María (`e1704fcbafed40ad402a76382fb80659`, usuario "planisferiovm", dic 2026) replica sus flyers de Búzios: fecha en
-  píldora con borde blanco, destino en Montserrat Black con degradé blanco → celeste, frase opcional, tarjeta blanca de
+  píldora con borde blanco, destino en Montserrat Black con degradé blanco → celeste, frase opcional en un zócalo azul arriba del precio, tarjeta blanca de
   precio a la izquierda, servicios en círculos blancos con íconos azules y logo sobre degradé blanco. El logo se recortó del
   flyer: si llega el original, reemplazar `logo-azul.png` / `logo-blanco.png`. Tiene Secuencia de historias.
   La de Planisferio San Vicente (`a8197c0c97f26ca5ecfb592ec164b52c`, usuario "Planisferio San Vicente", dic 2026) replica sus flyers "Rio y Búzios" y

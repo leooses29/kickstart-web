@@ -1,6 +1,6 @@
 /* Plantilla de flyer de Planisferio Villa María (dic 2026), de sus flyers de Búzios (feed y "buzios_1099_story").
    Historia 1080×1920 y cuadrado 1080×1080. Estructura: salidas en una píldora con borde blanco, destino gigante en
-   Montserrat Black con degradé blanco → celeste, frase con letras separadas y una línea celeste, tarjeta blanca de
+   Montserrat Black con degradé blanco → celeste, frase en un zócalo azul arriba del precio, tarjeta blanca de
    precio pegada a la izquierda, servicios en círculos blancos con íconos azules y el logo sobre un degradé blanco abajo.
    Tipografía: Montserrat (Google Fonts, gratis), cargada como .woff2.
    El logo (logo-azul.png) se recortó del flyer: si la agencia pasa el original en PNG o SVG, reemplazarlo con el mismo nombre.
@@ -25,7 +25,7 @@ window.PlantillaFlyer = {
       { id: 'fecha', label: 'Fecha', max: 22, hint: 'Ej: Enero 2026 · 14 de marzo', valor: 'Enero 2026', medio: true },
       { id: 'showFecha', label: 'Mostrar fecha', tipo: 'check', valor: true },
       { id: 'destino', label: 'Destino', tipo: 'textarea', filas: 3, max: 44, lineas: 3, hint: 'Hasta 3 líneas (Enter = salto de línea). Para dos destinos largos, uno por línea: Maragogi + / Porto de Galinhas. Se achica solo para que entre.', valor: 'Búzios' },
-      { id: 'frase', label: 'Frase debajo del destino (opcional)', max: 34, hint: 'Ej: Playas, encanto y pura vibra. Vacía = no sale.', valor: 'Playas, encanto y pura vibra' },
+      { id: 'frase', label: 'Frase arriba del precio (opcional)', max: 34, hint: 'Sale en un zócalo azul. Ej: Señas con el 20% · Playas, encanto y pura vibra. Vacía = no sale.', valor: 'Playas, encanto y pura vibra' },
       { id: 'incluye', label: 'Qué incluye', tipo: 'textarea', filas: 3, max: 70, hint: 'Hasta 4 ítems cortos, uno por línea o separados por guiones. El ícono se elige solo (aéreos, traslados, hotel, desayuno, asistencia).', valor: 'Aéreos\nTraslados\n7 noches con desayuno' }
     ]},
     { titulo: 'Precio', campos: [
@@ -53,6 +53,8 @@ window.PlantillaFlyer = {
       : { pillY: 212, pillH: 58, pillFs: 26, preY: 0, destTop: 310, destMax: 300, destW: 900, fraseFs: 29, cardY: 786, cardH: 198, cardFs: 128, svcCy: 1480, svcD: 102, svcFs: 28, fadeY: 1220, logoW: 470, logoCy: 1680 };
     // Servicios + logo + degradé blanco se mueven juntos con el ajuste "Altura de servicios y logo"
     { const k = h.n('bloqueAbajo') * (cuadrado ? .5 : 1); L.svcCy += k; L.logoCy += k; L.fadeY += k; }
+    // Zócalo azul de la frase: pegado a la izquierda, justo arriba de la tarjeta de precio
+    const frase = v('frase').trim().toUpperCase(), Z = cuadrado ? { fs: 34, h: 66, sep: 12 } : { fs: 50, h: 98, sep: 16 };
     const font = (w, s) => `${w} ${s}px ${F}`;
     const rr = (x, y, w, hh, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, hh, r); };
     const sombra = (on, blur, a, col) => { ctx.shadowColor = on ? `rgba(${col || '4,30,70'},${a ?? .3})` : 'transparent'; ctx.shadowBlur = on ? (blur ?? 20) : 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = on ? 3 : 0; };
@@ -181,18 +183,15 @@ window.PlantillaFlyer = {
     });
     sombra(false);
 
-    // 4. Frase con letras separadas + línea celeste
-    const frase = v('frase').trim().toUpperCase();
-    let yy = destBase + L.fraseFs * 1.9;
-    if (frase) {
-      let fs = L.fraseFs; ctx.font = font(500, fs); let sp = fs * .45, tw = anchoEsp(frase, sp);
-      if (tw > W - 140) { const k = (W - 140) / tw; fs *= k; sp *= k; ctx.font = font(500, fs); }
-      ctx.fillStyle = BLANCO; sombra(true, 12, .4); espaciado(frase, W / 2, yy, sp, 'center'); sombra(false);
-      yy += L.fraseFs * 1.3;
-      const lw = cuadrado ? 180 : 200, lg = ctx.createLinearGradient(W / 2 - lw / 2, 0, W / 2 + lw / 2, 0);
-      lg.addColorStop(0, 'rgba(51,195,240,.2)'); lg.addColorStop(.5, CELESTE); lg.addColorStop(1, 'rgba(51,195,240,.2)');
-      ctx.fillStyle = lg; rr(W / 2 - lw / 2, yy, lw, cuadrado ? 4 : 5, 3); ctx.fill();
-    }
+    // 4. Frase en un zócalo azul (se achica sola si es larga). Se dibuja con la tarjeta de precio y se mueve con ella
+    const alzo = frase ? Z.h + Z.sep : 0, yy = destBase + L.fraseFs * (frase ? .6 : 1.9) + alzo;
+    const zocalo = (y, x0) => {
+      let fs = Z.fs; ctx.font = font(800, fs); let sp = fs * .06, tw = anchoEsp(frase, sp);
+      const maxT = W - x0 - (cuadrado ? 110 : 130); if (tw > maxT) { const k = maxT / tw; fs *= k; sp *= k; tw = maxT; ctx.font = font(800, fs); }
+      const alto = ctx.measureText('H').actualBoundingBoxAscent;
+      sombra(true, 24, .3); ctx.fillStyle = AZUL; ctx.beginPath(); ctx.roundRect(-40, y, x0 + tw + Z.h * .6 + 40, Z.h, [0, Z.h * .42, Z.h * .42, 0]); ctx.fill(); sombra(false);
+      ctx.fillStyle = BLANCO; espaciado(frase, x0, y + Z.h / 2 + alto / 2, sp, 'left');
+    };
 
     // 5. Tarjeta blanca de precio pegada a la izquierda
     const precio = v('precio').trim();
@@ -200,7 +199,7 @@ window.PlantillaFlyer = {
       const MON = { usd: 'USD', ars: '$', $: '$', eur: '€', uyu: '$U' }, mon = MON[v('moneda')] ?? v('moneda').toUpperCase();
       const desde = v('desde').trim(), base = v('base').trim().toUpperCase();
       const kp = h.n('tamPrecio') || 1, cardH = L.cardH * kp;   // "Tamaño del precio": escala toda la tarjeta
-      const cy = Math.min(H - cardH - 30, Math.max(30, Math.max(L.cardY, yy + (cuadrado ? 30 : 60)) + h.n('altura') * (cuadrado ? .55 : 1))), x0 = cuadrado ? 50 : 96;
+      const cy = Math.min(H - cardH - 30, Math.max(30 + alzo, Math.max(L.cardY, yy + (cuadrado ? 30 : 60)) + h.n('altura') * (cuadrado ? .55 : 1))), x0 = cuadrado ? 50 : 96;
       let ps = L.cardFs * kp; ctx.font = font(500, ps * .92); let wm = mon ? ctx.measureText(mon).width + ps * .12 : 0;
       ctx.font = font(900, ps); let wn = ctx.measureText(precio).width;
       const maxP = (cuadrado ? 620 : 700) * Math.max(1, kp); if (wm + wn > maxP) { const k = maxP / (wm + wn); ps *= k; wm *= k; wn *= k; }
@@ -208,6 +207,7 @@ window.PlantillaFlyer = {
       const cw = Math.max(x0 + wm + wn, x0 + wb) + (cuadrado ? 48 : 70) * kp;
       sombra(true, 30, .22); ctx.fillStyle = 'rgba(255,255,255,.93)';
       ctx.beginPath(); ctx.roundRect(-40, cy, cw + 40, cardH, [0, cardH * .42, cardH * .42, 0]); ctx.fill(); sombra(false);
+      if (frase) zocalo(cy - alzo, x0);
       ctx.textAlign = 'left'; ctx.fillStyle = AZUL;
       const yDesde = cy + cardH * .25, yPrecio = cy + cardH * .72, yBase = cy + cardH * .9;
       if (desde) { ctx.font = font(600, (cuadrado ? 30 : 38) * kp); ctx.fillText(desde, x0 + 2, yDesde); }
@@ -215,7 +215,7 @@ window.PlantillaFlyer = {
       ctx.font = font(900, ps); const gp = ctx.createLinearGradient(0, yPrecio - ps * .75, 0, yPrecio); gp.addColorStop(0, '#0B68D6'); gp.addColorStop(1, AZUL2);
       ctx.fillStyle = gp; ctx.fillText(precio, x0 + wm, yPrecio);
       if (base) { ctx.font = font(700, bfs); ctx.fillStyle = AZUL2; espaciado(base, x0 + 4, yBase, bsp, 'left'); }
-    }
+    } else if (frase) zocalo(yy - alzo + (cuadrado ? 30 : 60), cuadrado ? 50 : 96);   // sin precio: debajo del destino
 
     // 6. Servicios: círculos blancos con ícono azul, texto azul debajo y líneas finas entre columnas
     const crudo = v('incluye').trim();
