@@ -143,6 +143,8 @@ Variables de entorno en Netlify (Site configuration → Environment variables):
   seguimiento), acá se arma el folleto de una salida para mandar a muchos.
 - Solo lo ven las agencias con plantilla en `portal/pdfs/<id>/plantilla.js` (con sus logos y tipografías .ttf). Cargadas: GF Travel
   (`fde3d5ab427a36814efab95c61efc39f`) y Ecos Viajes con sentido (`a935db0914886562c1786e57af126758`; el motor elige la letra del PDF por peso: 700 = Cormorant cursiva). Para sumar una agencia: copiar esa carpeta y adaptar `css`, `base` y `armar`.
+- Una plantilla puede pedir foto en más hojas que la portada y el itinerario: `armar` devuelve `fotos: [{ k, nombre, buscar }]` y el editor
+  muestra la sección "Fotos de las hojas", con un botón que busca en Unsplash las que faltan. Lo usa Ecos (`fotosPaquete`, `fotosPrecio`).
 - `portal/js/pdf/motor.js` reparte el contenido en hojas A4 y convierte las hojas en un PDF con texto real, en el navegador (pdf-lib +
   fontkit, en la misma carpeta). Los datos vacíos no aparecen; el itinerario se reparte solo y cada hoja lleva su título y su foto.
 - Los PDFs guardados los comparte todo el equipo: `/api/pdfs` (`netlify/functions/pdfs.mjs`, lógica en `netlify/lib/pdfs-core.mjs`), en

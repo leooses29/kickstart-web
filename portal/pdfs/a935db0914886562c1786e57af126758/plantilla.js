@@ -1,7 +1,9 @@
 /* Plantilla del Generador de PDFs: Ecos Viajes con sentido (dic 2026), según su manual de marca.
    Contrato con portal/pdfs.html y portal/js/pdf/motor.js: ver la plantilla de GF Travel (de ahí sale el armado de hojas).
    Tipografías: el motor elige la fuente del PDF por peso, así que cada peso es una letra distinta:
-   700 = Cormorant Garamond cursiva (títulos), 600 = Poppins seminegrita, 400 = Poppins. Un dato vacío no se muestra. */
+   700 = Cormorant Garamond cursiva (títulos), 600 = Poppins seminegrita, 400 = Poppins. Un dato vacío no se muestra.
+   Todas las hojas llevan foto de borde a borde, que se estira hasta llenar el lugar libre: las del itinerario salen de d.hojas; las del
+   paquete y la del precio, de d.fotosPaquete y d.fotosPrecio. Si falta una, va una banda oliva con el eco y un aviso. */
 window.PlantillaPDF = {
   agencia: 'Ecos Viajes con sentido',
   archivo: 'Ecos',
@@ -25,7 +27,9 @@ window.PlantillaPDF = {
 .kpdf .fl{display:inline-block;height:.62em;width:.88em;vertical-align:.02em;margin:0 .12em}
 .kpdf .foto{object-fit:cover}
 .kpdf .cab{position:absolute;left:56px;top:44px;width:682px;height:50px;display:flex;justify-content:space-between;align-items:center;font-size:14px;color:#7a5a30}
-.kpdf .cuerpo{position:absolute;left:56px;top:121px;width:682px}
+.kpdf .cab.b{color:#ffffff}
+.kpdf .cuerpo{position:absolute;left:56px;width:682px}
+.kpdf .pie.b{background:transparent;color:#ffffff}
 .kpdf .pie{position:absolute;left:0;bottom:0;width:794px;height:64px;background:#f3ebe3;padding:0 56px;display:flex;align-items:center;justify-content:space-between;color:#7a5a30;font-size:13px}
 .kpdf h1{font-size:54px;line-height:56px;font-weight:700;color:#545b42;text-wrap:balance}
 .kpdf h2{font-size:32px;line-height:38px;font-weight:700;color:#545b42}
@@ -95,6 +99,16 @@ ${d.portada ? foto(d.portada, 'position:absolute;left:0;top:0;width:794px;height
 </section>`;
     };
 
+    // ---------- Foto de cada hoja ----------
+    // Arriba: de borde a borde, con el encabezado encima. Abajo: ocupa lo que queda libre, con el pie encima.
+    const FIN = 1123 - 64 - 28, AIRE = 34, MINF = 220, MAXF = 440, MINB = 200, CAB = 121, BANDA = 200, OSC = '30,26,20';
+    const lista = v => (Array.isArray(v) ? v : []), slots = [];
+    const imagen = (f, y, alto, alt, abajo) => {
+      if (!f) return `<div style="position:absolute;left:0;top:${y}px;width:794px;height:${alto}px;background:#767d60"></div><img src="${h.url('eco-oliva.svg')}" alt="" style="position:absolute;left:430px;top:${abajo ? y + 20 : y + alto - 400}px;width:417px;height:380px">`;
+      const velo = abajo ? [{ y: alto - 130, h: 130, rgb: OSC, c: [[0, 0], [1, .66]] }] : [{ y: 0, h: 150, rgb: OSC, c: [[0, .6], [.55, .36], [1, 0]] }];
+      return `<div style="position:absolute;left:0;top:${y}px;width:794px;height:${alto}px">${foto(f, `position:absolute;left:0;top:0;width:794px;height:${alto}px`, alt, `data-velo='${JSON.stringify(velo)}'`)}${h.velos(velo)}</div>`;
+    };
+
     // ---------- Piezas ----------
     const inc = x => `<div class="inc"><div>${si(x.titulo) ? `<h3>${t(x.titulo)}</h3>` : ''}${si(x.detalle) ? `<p>${t(x.detalle)}</p>` : ''}</div></div>`;
     // Tabla que se puede cortar entre hojas: solo columnas con datos; el encabezado se repite
@@ -107,34 +121,54 @@ ${d.portada ? foto(d.portada, 'position:absolute;left:0;top:0;width:794px;height
     const h2 = (x, antes = 30) => ({ html: `<h2>${x}</h2>`, antes, pega: true });
 
     // ---------- 2. El paquete ----------
-    const B = [], inclu = (d.incluye || []).filter(x => si(x.titulo) || si(x.detalle));
+    const SEC = [], sec = (nombre, ...bl) => SEC.push({ nombre, bl }), inclu = (d.incluye || []).filter(x => si(x.titulo) || si(x.detalle));
     if (inclu.length) {
-      B.push({ html: '<h1>Qué incluye el viaje</h1>', pega: true });
+      const B = [{ html: '<h1>Qué incluye el viaje</h1>', pega: true }];
       for (let i = 0; i < inclu.length; i += 2) B.push({ html: `<div class="dos">${inc(inclu[i])}${inclu[i + 1] ? inc(inclu[i + 1]) : ''}</div>`, antes: 20 });
+      sec('Qué incluye', ...B);
     }
-    if (si(d.recorrido)) B.push(h2('El recorrido'), { antes: 8, html: `<p style="font-size:15px;line-height:25px">${t(d.recorrido)}</p>` });
+    if (si(d.recorrido)) sec('El recorrido', h2('El recorrido'), { antes: 8, html: `<p style="font-size:15px;line-height:25px">${t(d.recorrido)}</p>` });
     const vu = (d.vuelos || []).filter(x => si(x.ruta) || si(x.fecha) || si(x.vuelo));
-    if (vu.length) B.push(h2('Vuelos'), ...tabla([{ k: 'tramo', n: 'Tramo', w: 13 }, { k: 'fecha', n: 'Fecha', w: 17 }, { k: 'ruta', n: 'Ruta', w: 29 }, { k: 'horario', n: 'Sale - Llega', w: 26 }, { k: 'vuelo', n: 'Vuelo', w: 15 }], vu));
+    if (vu.length) sec('Vuelos', h2('Vuelos'), ...tabla([{ k: 'tramo', n: 'Tramo', w: 13 }, { k: 'fecha', n: 'Fecha', w: 17 }, { k: 'ruta', n: 'Ruta', w: 29 }, { k: 'horario', n: 'Sale - Llega', w: 26 }, { k: 'vuelo', n: 'Vuelo', w: 15 }], vu));
     const ho = (d.hoteles || []).filter(x => si(x.nombre) || si(x.destino));
     if (ho.length === 1 && (ho[0].foto || si(ho[0].descripcion))) {
       const x = ho[0], dato = (n, v) => si(v) ? `<div class="e"><b>${n}:</b> ${t(v)}</div>` : '';
-      B.push(h2('Tu hotel'), { antes: 14, html: `<div class="ficha">${x.foto ? foto(x.foto, 'width:380px;height:300px;flex-shrink:0', x.nombre) : ''}<div style="display:flex;flex-direction:column;gap:12px;min-width:0"><h3>${t(x.nombre || x.destino)}</h3>${si(x.descripcion) ? `<p>${t(x.descripcion)}</p>` : ''}<div>${dato('Ubicación', x.zona || (x.nombre ? x.destino : ''))}${dato('Habitación', x.habitacion)}${dato('Régimen', x.regimen)}${dato('Noches', x.noches)}</div></div></div>` });
-    } else if (ho.length) B.push(h2('Dónde dormís'), ...tabla([{ k: 'destino', n: 'Destino', w: 30 }, { k: 'nombre', n: 'Hotel (o similar)', w: 44 }, { k: 'habitacion', n: 'Habitación', w: 22 }, { k: 'regimen', n: 'Régimen', w: 22 }, { k: 'noches', n: 'Noches', w: 17, der: true }], ho));
+      sec('Hotel', h2('Tu hotel'), { antes: 14, html: `<div class="ficha">${x.foto ? foto(x.foto, 'width:380px;height:300px;flex-shrink:0', x.nombre) : ''}<div style="display:flex;flex-direction:column;gap:12px;min-width:0"><h3>${t(x.nombre || x.destino)}</h3>${si(x.descripcion) ? `<p>${t(x.descripcion)}</p>` : ''}<div>${dato('Ubicación', x.zona || (x.nombre ? x.destino : ''))}${dato('Habitación', x.habitacion)}${dato('Régimen', x.regimen)}${dato('Noches', x.noches)}</div></div></div>` });
+    } else if (ho.length) sec('Hoteles', h2('Dónde dormís'), ...tabla([{ k: 'destino', n: 'Destino', w: 30 }, { k: 'nombre', n: 'Hotel (o similar)', w: 44 }, { k: 'habitacion', n: 'Habitación', w: 22 }, { k: 'regimen', n: 'Régimen', w: 22 }, { k: 'noches', n: 'Noches', w: 17, der: true }], ho));
     const no = (d.noIncluye || []).filter(si);
-    if (no.length) B.push(h2('No incluye'), ...no.map((x, i) => ({ html: `<div class="linea">${t(x)}</div>`, antes: i ? 0 : 10 })));
+    if (no.length) sec('No incluye', h2('No incluye'), ...no.map((x, i) => ({ html: `<div class="linea">${t(x)}</div>`, antes: i ? 0 : 10 })));
 
-    const ALTO = 1123 - 121 - 64 - 28;
-    if (B.length && !inclu.length) B[0].antes = 0;
-    const hojasPaquete = B.length ? h.paginar(B, { ancho: A, alto: ALTO }) : [];
+    // Cada tema queda entero en una hoja siempre que entre. La primera lleva la foto arriba; las demás, abajo.
+    const hojasPaquete = [], capaz = i => i ? 1123 - CAB - MINB - 28 : FIN - MINF - AIRE;
+    const mide = bl => h.paginar(bl, { ancho: A, alto: 1e6 })[0];
+    let act = null;
+    const cerrar = () => { if (act) hojasPaquete.push(act); act = null; };
+    for (const x of SEC) {
+      const junto = act && mide([...act.bl, ...x.bl]);
+      if (junto && junto.alto <= capaz(hojasPaquete.length)) { act = { bl: [...act.bl, ...x.bl], ...junto, nombre: act.nombre }; continue; }
+      cerrar();
+      let uno = mide(x.bl);
+      if (uno.alto > capaz(hojasPaquete.length)) {
+        const partes = h.paginar(x.bl, { ancho: A, alto: Math.min(capaz(0), capaz(1)) });
+        partes.slice(0, -1).forEach(p => hojasPaquete.push({ ...p, nombre: x.nombre })); uno = partes[partes.length - 1];
+        act = { bl: [{ html: uno.html }], ...uno, nombre: x.nombre };
+      } else act = { bl: x.bl, ...uno, nombre: x.nombre };
+    }
+    cerrar();
+    hojasPaquete.forEach((x, i) => {
+      x.k = `fotosPaquete.${i}`; x.foto = lista(d.fotosPaquete)[i]; x.abajo = i > 0;
+      if (x.abajo) { x.top = CAB; x.y = Math.round(Math.max(CAB + x.alto + 32, x.foto ? 1123 - 560 : 1123 - BANDA)); x.hf = 1123 - x.y; }
+      else { x.hf = Math.round(Math.max(MINF, Math.min(x.foto ? MAXF : BANDA, FIN - AIRE - x.alto))); x.top = x.hf + AIRE; }
+    });
 
     // ---------- 3. Itinerario: hojas parejas, con foto que se estira para llenar ----------
     const dias = (d.itinerario || []).filter(x => si(x.titulo) || si(x.texto)), hojasIt = [];
     if (dias.length) {
       const dia = x => `<div class="dia"><div class="n">${si(x.dia) ? `<div>${t(x.dia)}</div>` : ''}</div><div class="c">${si(x.titulo) ? `<h3>${t(x.titulo)}</h3>` : ''}${si(x.texto) ? `<p>${t(x.texto)}</p>` : ''}${si(x.noche) ? `<div class="no"><b>Noche en:</b> ${t(x.noche)}</div>` : ''}</div></div>`;
-      const htm = dias.map(dia), al = htm.map(x => h.medir(x, A).h), SEP = 24, MINF = 150, MAXF = 300;
+      const htm = dias.map(dia), al = htm.map(x => h.medir(x, A).h), SEP = 24;
       const alto = (a, b) => al.slice(a, b).reduce((s, v) => s + v, 0) + SEP * (b - a - 1);
       const fotoDe = i => ((d.hojas || [])[i] || {}).foto, titDe = i => ((d.hojas || [])[i] || {}).titulo;
-      const lugar = i => ALTO - 46 - 22 - (fotoDe(i) ? MINF + 22 : 0);
+      const lugar = i => FIN - 56 - 22 - AIRE - (fotoDe(i) ? MINF : BANDA);
       // Cuántas hojas hacen falta y, con esa cantidad, el reparto con la hoja más cargada lo más liviana posible
       const partir = n => {
         const memo = {}, f = (i, desde) => {
@@ -157,8 +191,8 @@ ${d.portada ? foto(d.portada, 'position:absolute;left:0;top:0;width:794px;height
         const auto = i && nums.length ? (nums.length > 1 ? `Días ${nums[0]} a ${nums[nums.length - 1]}` : `Día ${nums[0]}`) : 'El viaje, día por día';
         const tit = si(titDe(i)) ? titDe(i) : auto;
         const cab = `<h1>${t(tit)}</h1>`, hc = h.medir(cab, A).h;
-        const libre = ALTO - hc - 22 - alto(desde, hasta), hf = F ? Math.max(MINF, Math.min(MAXF, libre - 22)) : 0;
-        hojasIt.push({ desde, hasta, titulo: auto, foto: !!F, html: `${cab}${F ? `<div style="margin-top:22px">${foto(F, `width:${A}px;height:${Math.round(hf)}px`, tit)}</div>` : ''}${htm.slice(desde, hasta).map((x, j) => `<div style="margin-top:${j ? SEP : 22}px">${x}</div>`).join('')}` });
+        const cont = hc + 22 + alto(desde, hasta), hf = Math.round(F ? Math.max(MINF, Math.min(MAXF, FIN - AIRE - cont)) : BANDA);
+        hojasIt.push({ desde, hasta, titulo: auto, conFoto: !!F, foto: F, hf, top: hf + AIRE, nombre: tit, html: `${cab}${htm.slice(desde, hasta).map((x, j) => `<div style="margin-top:${j ? SEP : 22}px">${x}</div>`).join('')}` });
         desde = hasta;
       });
     }
@@ -166,7 +200,9 @@ ${d.portada ? foto(d.portada, 'position:absolute;left:0;top:0;width:794px;height
     // ---------- 4. Precio y reserva ----------
     const C = [];
     const promoChica = hayPromo ? `<div class="promo" style="padding:14px 20px;margin-top:12px">${si(p.titulo) ? `<div style="font-size:15px;line-height:21px">${t(p.titulo)}</div>` : ''}${si(p.destacado) ? `<div class="d" style="font-size:20px;line-height:27px">${t(p.destacado)}</div>` : ''}${si(p.detalle) ? `<div style="font-size:13px;line-height:19px">${t(p.detalle)}</div>` : ''}</div>` : '';
-    C.push({ html: `<div style="display:flex;gap:32px;align-items:center"><div style="flex:1;min-width:0"><h1>${hayPrecio || (d.tarifas || []).length ? 'Precio y reserva' : 'Cómo reservar'}</h1>${promoChica}</div>${hayPrecio ? cajaPrecio(330, 'flex-shrink:0') : ''}</div>` });
+    // La caja del precio se apoya sobre la foto: sube SOBRE px y el título queda a su izquierda
+    const SOBRE = 84, caja = hayPrecio ? cajaPrecio(330, '') : '', altoCaja = caja ? Math.max(0, h.medir(caja, 330).h - SOBRE) : 0;
+    C.push({ html: `<div style="min-height:${Math.round(altoCaja)}px;padding-right:${caja ? 362 : 0}px"><h1${caja ? ' style="font-size:46px;line-height:48px"' : ''}>${hayPrecio || (d.tarifas || []).length ? 'Precio y reserva' : 'Cómo reservar'}</h1>${promoChica}</div>` });
     const ta = (d.tarifas || []).filter(x => si(x.base) || si(x.porPersona));
     if (ta.length) { const f = tabla([{ k: 'base', n: 'Base', w: 52 }, { k: 'porPersona', n: 'Por persona', w: 24, der: true }, { k: 'total', n: 'Total', w: 24, der: true }], ta); f[0].antes = 28; C.push(...f); }
     const pa = (d.pasos || []).filter(x => si(x.titulo) || si(x.texto));
@@ -175,14 +211,29 @@ ${d.portada ? foto(d.portada, 'position:absolute;left:0;top:0;width:794px;height
     if (an.length) C.push(h2('Antes de viajar', 28), ...an.map((x, i) => ({ antes: i ? 0 : 10, html: `<div class="linea">${si(x.titulo) ? `<b>${t(x.titulo)}:</b> ` : ''}${t(x.texto)}</div>` })));
     const fin = (n, tot) => `<div class="fin"><div style="display:flex;justify-content:space-between;align-items:center;gap:32px"><div style="flex:1;min-width:0"><div style="font-size:38px;line-height:42px;font-weight:700">${t(d.cierre || '¿Empezamos a prepararlo?')}</div>${si(d.contacto) ? `<div style="font-size:16px;line-height:25px;margin-top:10px">${t(d.contacto)}</div>` : ''}</div>${LOGO('blanco', 118)}</div><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:32px;font-size:12px;line-height:18px;margin-top:20px"><div>${t(d.legales)}</div><div style="font-size:13px;white-space:nowrap">${n} de ${tot}</div></div></div>`;
     const altoFin = h.medir(fin(10, 10).replace('class="fin"', 'class="fin" style="position:static"'), 794).h;
-    const hojasPrecio = h.paginar(C, { ancho: A, alto: ALTO, altoUltima: 1123 - 121 - altoFin - 24 });
+    const topeFin = 1123 - altoFin - 26, hojasPrecio = h.paginar(C, { ancho: A, alto: FIN - AIRE - MINF, altoUltima: topeFin - AIRE - 200 });
+    hojasPrecio.forEach((x, i) => {
+      const ult = i === hojasPrecio.length - 1, hasta = ult ? topeFin : FIN;
+      x.k = `fotosPrecio.${i}`; x.nombre = i ? 'Reserva y datos importantes' : 'Precio y reserva'; x.foto = lista(d.fotosPrecio)[i];
+      x.hf = Math.round(Math.max(200, Math.min(x.foto ? MAXF : BANDA, hasta - AIRE - x.alto))); x.top = x.hf + AIRE;
+      if (!i && caja) x.encima = `<div style="position:absolute;left:408px;top:${x.top - SOBRE}px">${caja}</div>`;
+    });
 
     // ---------- Armado ----------
     const cuerpos = [...hojasPaquete, ...hojasIt, ...hojasPrecio], tot = cuerpos.length + 1;
-    const hojas = [portada(), ...cuerpos.map((x, i) => `<section class="hoja"><div class="cab">${ISO('bronce', 48)}<div>${h.esc(nombre)}</div></div><div class="cuerpo">${x.html}</div>${i === cuerpos.length - 1 ? fin(tot, tot) : `<div class="pie"><div>Ecos, Viajes con sentido</div><div>${i + 2} de ${tot}</div></div>`}</section>`)];
+    const hojas = [portada(), ...cuerpos.map((x, i) => {
+      const ult = i === cuerpos.length - 1, b = x.abajo ? '' : ' b';
+      return `<section class="hoja">${imagen(x.foto, x.abajo ? x.y : 0, x.hf, x.foto ? `${nombre}: ${h.limpio(x.nombre)}` : '', x.abajo)}<div class="cab${b}">${ISO(x.abajo ? 'bronce' : 'blanco', 48)}<div>${h.esc(nombre)}</div></div><div class="cuerpo" style="top:${x.top}px">${x.html}</div>${x.encima || ''}${ult ? fin(tot, tot) : `<div class="pie${x.abajo ? ' b' : ''}"><div>Ecos, Viajes con sentido</div><div>${i + 2} de ${tot}</div></div>`}</section>`;
+    })];
+    // Lugares para foto que el portal ofrece además de la portada y el itinerario, con una búsqueda sugerida para cada uno
+    const abren = new Set(hojasIt.map(x => dias.slice(x.desde, x.hasta).find(z => si(z.busquedaFoto)))), otros = dias.filter(x => si(x.busquedaFoto) && !abren.has(x));
+    const extra = cuerpos.map((x, i) => ({ ...x, hoja: i + 2 })).filter(x => x.k);
+    extra.forEach((x, i) => { const o = otros[Math.floor((i + .5) * otros.length / extra.length)]; slots.push({ k: x.k, nombre: `Hoja ${x.hoja}: ${x.nombre}`, buscar: o ? o.busquedaFoto : d.busquedaPortada || nombre }); });
+    const sinFoto = cuerpos.map((x, i) => x.foto ? 0 : i + 2).filter(Boolean);
+    if (sinFoto.length) avisos.push(`Falta la foto de ${sinFoto.length > 1 ? 'las hojas' : 'la hoja'} ${sinFoto.join(', ')}.`);
     if (m.moneda && m.moneda !== 'usd' && /d[óo]lar/i.test(d.legales || '')) avisos.push('El texto legal habla de dólares y el precio está en otra moneda.');
     const sinHotel = ho.filter(x => !si(x.nombre)).map(x => h.limpio(x.destino)); if (sinHotel.length) avisos.push('Falta el nombre del hotel de ' + [...new Set(sinHotel)].join(', ') + '.');
     if (hayPrecio && /base doble/i.test(d.legales || '') && !/doble/i.test(m.base || '')) avisos.push('El texto legal dice "BASE DOBLE" y la aclaración del precio no.');
-    return { hojas, itinerario: hojasIt.map(({ desde, hasta, titulo, foto }) => ({ desde, hasta, titulo, foto })), primeraIt: hojasPaquete.length + 1, avisos };
+    return { hojas, itinerario: hojasIt.map(({ desde, hasta, titulo, conFoto }) => ({ desde, hasta, titulo, foto: conFoto })), primeraIt: hojasPaquete.length + 1, fotos: slots, avisos };
   }
 };

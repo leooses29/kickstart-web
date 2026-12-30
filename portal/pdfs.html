@@ -197,6 +197,12 @@ textarea{resize:vertical;}
           <div class="lista js-hojas"></div>
         </div></details>
 
+        <details class="sec js-fotos-t" hidden><summary>Fotos de las hojas<small class="js-n-fotos"></small></summary><div class="in">
+          <div class="hint">Las hojas del paquete y del precio también llevan foto. Las del itinerario se eligen en "Itinerario".</div>
+          <button type="button" class="mini js-fotos-solas" style="align-self:flex-start;">Buscar las fotos que faltan</button>
+          <div class="lista js-fotos"></div>
+        </div></details>
+
         <details class="sec"><summary>Reserva y datos importantes</summary><div class="in">
           <div class="sec-t">Cómo reservás (3 pasos)</div>
           <div class="lista js-pasos"></div>
@@ -274,7 +280,7 @@ textarea{resize:vertical;}
 
   // ---------- Datos ----------
   const vacio = () => copia({ titulo: '', etiqueta: '', fechas: '', distintivo: '', recorrido: '', promo: { titulo: '', destacado: '', detalle: '' }, precio: { desde: 'desde', monto: '', moneda: 'usd', base: '', forma: 'precio', entrega: '', cuotas: '', valorCuota: '' },
-    incluye: [], noIncluye: [], vuelos: [], hoteles: [], itinerario: [], hojas: [], tarifas: [], pasos: [], antes: [], cierre: '', contacto: '', legales: '', portada: null, busquedaPortada: '', ...PL.base });
+    incluye: [], noIncluye: [], vuelos: [], hoteles: [], itinerario: [], hojas: [], fotosPaquete: [], fotosPrecio: [], tarifas: [], pasos: [], antes: [], cierre: '', contacto: '', legales: '', portada: null, busquedaPortada: '', ...PL.base });
   let d = vacio(), id = null, version = '', cambios = false, dudas = [], abierto = false;
 
   // Borrador: lo que se está editando queda en esta compu hasta que se guarda
@@ -395,7 +401,11 @@ textarea{resize:vertical;}
     guardarUs();
     $('.js-hojas-t').hidden = !itin.length;
     $('.js-hojas').innerHTML = itin.map((h, i) => `<div class="item"><div class="item-h">Hoja ${i + 1} · ${esc(rango(h))}</div>${inp(`hojas.${i}.titulo`, 'Título de la hoja', `maxlength="36" placeholder="${esc(h.titulo)}"`)}${slot(`hojas.${i}.foto`, 'Foto de la hoja')}</div>`).join('');
-    cargarCampos($('.js-hojas')); ponerUs();
+    // Fotos de las demás hojas: solo si la plantilla de la agencia las pide
+    const fs = ultima.fotos || [], hay = fs.filter(x => leer(x.k)).length;
+    $('.js-fotos-t').hidden = !fs.length; $('.js-n-fotos').textContent = `${hay} de ${fs.length}`;
+    $('.js-fotos').innerHTML = fs.map(x => slot(x.k, esc(x.nombre))).join('');
+    cargarCampos($('.js-hojas')); cargarCampos($('.js-fotos')); ponerUs();
   }
   const rango = h => { const a = d.itinerario[h.desde] || {}, z = d.itinerario[h.hasta - 1] || {}; return h.hasta - h.desde > 1 ? `${a.dia} a ${z.dia}` : a.dia || ''; };
   function pintarSlots() { guardarUs(); $('.js-slot-portada').innerHTML = slot('portada', 'Foto de portada'); cargarCampos($('.js-slot-portada')); if (d.hoteles.length === 1) pintar('hoteles'); pintarHojas(); ponerUs(); }
@@ -412,6 +422,7 @@ textarea{resize:vertical;}
   }
   function sugerir(k) {
     if (k === 'portada') return d.busquedaPortada || d.titulo.replace(/\n/g, ' ');
+    const ex = (ultima.fotos || []).find(x => x.k === k); if (ex) return ex.buscar;
     let m = /^hojas\.(\d+)/.exec(k); if (m) { const h = itin[+m[1]]; const x = h && d.itinerario.slice(h.desde, h.hasta).find(z => z.busquedaFoto || z.noche); return x ? x.busquedaFoto || x.noche : ''; }
     m = /^hoteles\.(\d+)/.exec(k); return m ? `${d.hoteles[+m[1]].destino || d.titulo} hotel`.trim() : '';
   }
@@ -444,7 +455,7 @@ textarea{resize:vertical;}
   document.addEventListener('paste', e => {
     if (!abierto || (e.target.closest && e.target.closest('.js-ia'))) return;
     const f = [...((e.clipboardData && e.clipboardData.files) || [])].find(x => x.type.startsWith('image/')); if (!f) return;
-    e.preventDefault(); subir(f, us.slot && leer(us.slot.replace(/\.foto$/, '')) !== undefined ? us.slot : 'portada');
+    e.preventDefault(); subir(f, us.slot && (/^fotos/.test(us.slot) || leer(us.slot.replace(/\.foto$/, '')) !== undefined) ? us.slot : 'portada');
   });
 
   // ---------- Vista previa ----------
@@ -462,8 +473,8 @@ textarea{resize:vertical;}
       x.style.width = ancho + 'px'; x.style.height = M.H * k + 'px'; x.firstChild.style.width = M.W + 'px'; x.firstChild.style.transform = `scale(${k})`;
       if (x._html !== html) { x.firstChild.shadowRoot.querySelector('.kpdf').innerHTML = html; x._html = html; }
     });
-    const firma = itin.map(h => h.desde + '-' + h.hasta + (d.itinerario[h.desde] || {}).dia).join('|');
-    if (firma !== nHojas) { nHojas = firma; if (!$('.js-hojas').contains(document.activeElement)) pintarHojas(); else nHojas = -1; }
+    const firma = itin.map(h => h.desde + '-' + h.hasta + (d.itinerario[h.desde] || {}).dia).join('|') + (ultima.fotos || []).map(x => x.k + x.nombre).join('|');
+    if (firma !== nHojas) { nHojas = firma; if (!$('.js-hojas').contains(document.activeElement) && !$('.js-fotos').contains(document.activeElement)) pintarHojas(); else nHojas = -1; }
     $('.js-paginas').innerHTML = `<span>Vista previa</span><span>${ultima.hojas.length} hojas</span>`;
     avisar();
   }
@@ -571,23 +582,31 @@ textarea{resize:vertical;}
       }
       cred(r.creditos); if (d !== sesionPdf) return;
       const x = r.resultado, b = PL.base;
-      d = Object.assign(vacio(), x, { portada: d.portada, hojas: d.hojas, precio: { ...x.precio, base: x.precio.base || b.precio.base }, pasos: x.pasos.length ? x.pasos : copia(b.pasos), cierre: d.cierre || b.cierre, contacto: d.contacto || b.contacto, legales: d.legales || b.legales });
+      d = Object.assign(vacio(), x, { portada: d.portada, hojas: d.hojas, fotosPaquete: d.fotosPaquete, fotosPrecio: d.fotosPrecio, precio: { ...x.precio, base: x.precio.base || b.precio.base }, pasos: x.pasos.length ? x.pasos : copia(b.pasos), cierre: d.cierre || b.cierre, contacto: d.contacto || b.contacto, legales: d.legales || b.legales });
       ponerDudas([...(r.dudas || []), ...(r.sinItinerario ? ['El itinerario no se pudo ordenar esta vez: cargalo a mano o volvé a intentar.'] : [])]);
       pintarTodo(); cambio(); btn.innerHTML = '<span class="gira"></span>Buscando fotos…';
       await fotosSolas();
     } catch (e) { if (e.message !== 'sesion') { iaErr(ERR[e.message] || ERR.ia); if (e.datos) cred(e.datos.creditos); } }
     finally { btn.disabled = false; btn.textContent = 'Completar con IA · 1 crédito'; }
   };
-  // Fotos sugeridas de Unsplash para la portada y las hojas del itinerario; la agencia las cambia si quiere
+  $('.js-fotos-solas').onclick = async e => {
+    const b = e.currentTarget, t = b.textContent, cuantas = () => { maquetar(); return itin.filter((x, i) => !(d.hojas[i] && d.hojas[i].foto)).length + (ultima.fotos || []).filter(x => !leer(x.k)).length + (d.portada ? 0 : 1); };
+    if (!cuantas()) { b.textContent = 'Ya están todas'; setTimeout(() => { b.textContent = t; }, 2500); return; }
+    b.disabled = true; b.textContent = 'Buscando fotos…'; error('');
+    try { await fotosSolas(); if (cuantas()) error('Quedaron hojas sin foto. Elegilas a mano o probá de nuevo en un rato.'); }
+    finally { b.disabled = false; b.textContent = t; }
+  };
+  // Fotos sugeridas de Unsplash para la portada y las hojas; la agencia las cambia si quiere
   async function fotosSolas() {
-    const esta = d, usadas = new Set();
+    const esta = d, usadas = new Set(), puestas = new Set([d.portada, ...d.hojas.map(x => x && x.foto), ...d.fotosPaquete, ...d.fotosPrecio].filter(Boolean).map(f => f.url));
     const traer = async (k, q, o) => {
-      const j = await api('/api/fotos', { accion: 'buscar', q, orientacion: o }), f = (j.fotos || []).find(z => !usadas.has(z.id)); if (!f || d !== esta) return;
+      const j = await api('/api/fotos', { accion: 'buscar', q, orientacion: o }), f = (j.fotos || []).find(z => !usadas.has(z.id) && !puestas.has(z.grande)); if (!f || d !== esta) return;
       usadas.add(f.id); poner(k, deUnsplash(f)); api('/api/fotos', { accion: 'usar', id: f.id }).catch(() => {});
     };
     try {
       if (!d.portada && sugerir('portada')) await traer('portada', sugerir('portada'), 'portrait');
       for (let i = 0; i < 12 && d === esta; i++) { maquetar(); if (i >= itin.length) break; const q = sugerir(`hojas.${i}.foto`); if (q && !(d.hojas[i] && d.hojas[i].foto)) await traer(`hojas.${i}.foto`, q, 'landscape'); }
+      maquetar(); for (const x of ultima.fotos || []) if (d === esta && !leer(x.k) && x.buscar) await traer(x.k, x.buscar, 'landscape');
     } catch (e) {}
     if (d === esta) { d.hojas = Array.from(d.hojas, x => x || { titulo: '', foto: null }); nHojas = -1; pintarSlots(); dibujar(); cambio(); }
   }

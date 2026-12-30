@@ -52,7 +52,8 @@ const SICILIA = {
     dia('Día 19', 'Regreso', 'Mañana libre. Después del almuerzo vamos al aeropuerto.', 'En vuelo', ''),
     dia('Día 20', 'Llegada', 'Llegamos a la Argentina por la mañana, con traslado según la ruta de salida.', '', ''),
   ],
-  hojas: [{ titulo: 'El viaje, día por día', foto: fotoE('palermo', 50, 60) }, { titulo: '', foto: null }, { titulo: '', foto: fotoE('capri', 50, 45) }],
+  hojas: [{ titulo: 'El viaje, día por día', foto: fotoE('palermo', 50, 60) }, { titulo: '', foto: null }, { titulo: '', foto: fotoE('capri', 50, 45) }, { titulo: '', foto: fotoE('alberobello', 50, 40) }],
+  fotosPaquete: [fotoE('sorrento', 50, 40), fotoE('puerto-amalfi', 50, 74)], fotosPrecio: [fotoE('matera', 50, 50)],
   tarifas: [{ base: 'Doble', porPersona: '[13.210] USD', total: '' }, { base: 'Single', porPersona: '[15.680] USD', total: '' }],
   pasos: [
     { titulo: 'Conversamos', texto: 'Me contás qué esperás del viaje y te respondo todas las dudas.' },

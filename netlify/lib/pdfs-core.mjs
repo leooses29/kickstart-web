@@ -35,6 +35,7 @@ export function limpiarPdf(d) {
     hoteles: L(d.hoteles, 20).map(O).map(x => ({ destino: S(x.destino, 40), nombre: S(x.nombre, 80), noches: S(x.noches, 6), zona: S(x.zona, 80), habitacion: S(x.habitacion, 80), regimen: S(x.regimen, 50), descripcion: S(x.descripcion, 400), foto: foto(x.foto) })).filter(x => x.nombre || x.destino),
     itinerario: L(d.itinerario, 40).map(O).map(x => ({ dia: S(x.dia, 16), titulo: S(x.titulo, 90), texto: S(x.texto, 700), noche: S(x.noche, 50), busquedaFoto: S(x.busquedaFoto, 60) })).filter(x => x.titulo || x.texto),
     hojas: L(d.hojas, 12).map(O).map(x => ({ titulo: S(x.titulo, 40), foto: foto(x.foto) })),
+    fotosPaquete: L(d.fotosPaquete, 6).map(foto), fotosPrecio: L(d.fotosPrecio, 3).map(foto),   // solo las usan las plantillas con foto en todas las hojas
     tarifas: L(d.tarifas, 12).map(O).map(x => ({ base: S(x.base, 60), porPersona: S(x.porPersona, 48), total: S(x.total, 48) })).filter(x => x.base || x.porPersona),
     pasos: L(d.pasos, 3).map(O).map(x => ({ titulo: S(x.titulo, 30), texto: S(x.texto, 140) })).filter(x => x.titulo || x.texto),
     antes: L(d.antes, 12).map(O).map(x => ({ titulo: S(x.titulo, 40), texto: S(x.texto, 400) })).filter(x => x.titulo || x.texto),
